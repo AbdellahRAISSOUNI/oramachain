@@ -17,7 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-page text-ink">
       <Sidebar />
-      <div className="md:pl-[252px]">
+      <div className="md:pl-[240px]">
         <main className="mx-auto max-w-[1360px] px-4 pb-28 pt-3 md:px-8 md:pb-12 md:pt-7">{children}</main>
       </div>
 

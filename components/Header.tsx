@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Mark from './brand/Mark';
 import { usePathname } from 'next/navigation';
 
 const links = [
@@ -14,21 +14,9 @@ const links = [
 ];
 
 export function Wordmark({ light = false, size = 'md' }: { light?: boolean; size?: 'sm' | 'md' }) {
-  const s = size === 'sm' ? 26 : 30;
   return (
     <span className="flex items-center gap-2.5">
-      <span
-        className={`grid place-items-center rounded-[9px] ${light ? 'bg-white/10 ring-1 ring-white/15' : 'bg-violet-50 ring-1 ring-violet-100'}`}
-        style={{ width: s + 4, height: s + 4 }}
-      >
-        <Image
-          src={light ? '/logo/logo-icon-light-transparent.png' : '/logo/logo-icon-dark-transparent.png'}
-          alt=""
-          width={s}
-          height={s}
-          className="h-[72%] w-[72%]"
-        />
-      </span>
+      <Mark size={size === 'sm' ? 28 : 30} className={light ? '' : 'drop-shadow-[0_1px_2px_rgba(18,14,42,.25)]'} />
       <span className={`font-tight text-[19px] font-semibold tracking-[-0.03em] ${light ? 'text-white' : 'text-ink'}`}>
         OramaChain
       </span>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
-import { Icon } from '../../components/layout/Sidebar';
+import { Icon, Avatar } from '../../components/layout/Sidebar';
 import CorridorMap, { FRAME } from '../../components/brand/CorridorMap';
 
 const TRUCKS = [
@@ -15,11 +15,37 @@ const TRUCKS = [
   { id: 'TET-02', lane: 'tet-chf', dur: 12, begin: -4 },
 ];
 
-const STATS = [
-  { label: 'On time today', value: '92%', note: '3 points better', tone: 'text-lagoon' },
-  { label: 'Trucks on the road', value: '24', note: 'Of 42 trucks', tone: 'text-ink-400' },
-  { label: 'Average transit', value: '12.4 h', note: 'Port to last drop', tone: 'text-ink-400' },
-  { label: 'Cost per km', value: '12.7 MAD', note: 'Fuel, tolls, driver', tone: 'text-ink-400' },
+const FLEET = [
+  {
+    id: 'TTN-23', lane: 'Tétouan to Al Hoceima', status: 'Held at checkpoint', late: '42 min late', tone: 'amber',
+    driver: 'Youssef Amrani', load: '18 pallets of citrus for Maroc Agrumes', progress: 46,
+    stops: [
+      { place: 'Tétouan depot', time: '11:30', note: 'Left on time', state: 'done' },
+      { place: 'Oued Laou checkpoint', time: '13:23', note: 'Held for inspection since 13:23', state: 'now' },
+      { place: 'Al Hoceima', time: '17:47', note: 'Booked for 17:05', state: 'next' },
+    ],
+    action: 'Notify Maroc Agrumes',
+  },
+  {
+    id: 'TNG-45', lane: 'Tanger Med to Tangier', status: 'On the port ring road', late: '', tone: 'violet',
+    driver: 'Karim Benali', load: '2 containers of parts for Tanger Auto Parts', progress: 64,
+    stops: [
+      { place: 'Tanger Med, gate 3', time: '13:05', note: 'Left on time', state: 'done' },
+      { place: 'Ring road junction', time: '13:52', note: 'Shorter route available here', state: 'now' },
+      { place: 'Tangier Free Zone', time: '14:20', note: 'On time', state: 'next' },
+    ],
+    action: 'Apply shorter route',
+  },
+  {
+    id: 'MED-31', lane: 'Tanger Med to Tétouan', status: 'On the A4', late: '', tone: 'lagoon',
+    driver: 'Hamza Ouazzani', load: '18 pallets for the Tétouan depot', progress: 22,
+    stops: [
+      { place: 'Tanger Med, gate 1', time: '13:58', note: 'Left 2 minutes early', state: 'done' },
+      { place: 'Fnideq exit', time: '14:31', note: 'Expected', state: 'now' },
+      { place: 'Tétouan depot', time: '14:45', note: 'On time', state: 'next' },
+    ],
+    action: 'Message driver',
+  },
 ];
 
 const ASKS = [
@@ -58,19 +84,7 @@ const LANES = [
   { from: 'Chefchaouen', to: 'Al Hoceima', trucks: 3, onTime: 91, next: '18:40', tone: '#7B5CFF' },
 ];
 
-const ACTIVITY = [
-  { time: '13:58', text: 'MED-31 left Tanger Med with 18 pallets for Tétouan' },
-  { time: '13:41', text: 'Atlas Packaging confirmed Thursday’s order' },
-  { time: '13:20', text: 'LAR-12 delivered to Larache, 6 minutes early' },
-  { time: '12:55', text: 'Route plan for tomorrow sent to 14 drivers' },
-];
-
 const dot: Record<string, string> = { amber: 'bg-amber-400', violet: 'bg-violet', lagoon: 'bg-lagoon-400' };
-const btn: Record<string, string> = {
-  amber: 'bg-ink text-white hover:bg-ink-600',
-  violet: 'bg-violet text-white hover:bg-violet-600',
-  lagoon: 'bg-white text-ink shadow-[0_0_0_1px_rgba(23,20,43,.12)] hover:bg-page',
-};
 
 function Segmented() {
   const opts = ['Today', '7 days', '30 days'];
@@ -94,183 +108,218 @@ function Segmented() {
   );
 }
 
+function Inspector({ t }: { t: (typeof FLEET)[number] }) {
+  const late = t.tone === 'amber';
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="oc-num font-tight text-[22px] font-semibold tracking-[-0.02em]">{t.id}</p>
+          <p className="text-[13px] text-ink-400">{t.lane}</p>
+        </div>
+        <span className={`mt-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ${late ? 'bg-amber-50 text-amber' : 'bg-lagoon-50 text-lagoon'}`}>
+          {late ? t.late : 'On time'}
+        </span>
+      </div>
+
+      <div className="mt-4 h-[5px] overflow-hidden rounded-full bg-ink/[0.07]">
+        <div className={`h-full rounded-full ${late ? 'bg-amber-400' : 'bg-violet'}`} style={{ width: `${t.progress}%` }} />
+      </div>
+      <p className="mt-1.5 text-[12.5px] text-ink-400">{t.status}</p>
+
+      <ol className="mt-4">
+        {t.stops.map((s, i) => (
+          <li key={s.place} className="relative flex gap-3 pb-4 last:pb-0">
+            {i < t.stops.length - 1 && (
+              <span className={`absolute left-[5px] top-[14px] h-[calc(100%-10px)] w-px ${s.state === 'done' ? 'bg-ink/25' : 'border-l border-dashed border-ink/20'}`} />
+            )}
+            <span
+              className={`relative mt-[4px] h-[11px] w-[11px] shrink-0 rounded-full ${
+                s.state === 'done' ? 'bg-ink/30' : s.state === 'now' ? (late ? 'bg-amber-400 ring-4 ring-amber-400/20' : 'bg-violet ring-4 ring-violet/15') : 'border-2 border-ink/25 bg-white'
+              }`}
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className={`text-[13.5px] ${s.state === 'next' ? 'font-semibold' : 'font-medium'}`}>{s.place}</p>
+                <p className={`oc-num text-[13px] ${s.state === 'next' && late ? 'font-semibold text-amber' : 'text-ink-600'}`}>{s.time}</p>
+              </div>
+              <p className="text-[12.5px] text-ink-400">{s.note}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <dl className="mt-4 space-y-2 border-t border-ink/[0.07] pt-4 text-[13px]">
+        <div className="flex gap-3"><dt className="w-14 shrink-0 text-ink-400">Driver</dt><dd className="font-medium">{t.driver}</dd></div>
+        <div className="flex gap-3"><dt className="w-14 shrink-0 text-ink-400">Load</dt><dd className="text-ink-600">{t.load}</dd></div>
+      </dl>
+
+      <div className="mt-4 flex gap-2">
+        <button className={`h-9 flex-1 rounded-[9px] text-[13px] font-semibold text-white ${late ? 'bg-ink hover:bg-ink-600' : 'bg-violet hover:bg-violet-600'}`}>
+          {t.action}
+        </button>
+        <button aria-label="Call driver" className="grid h-9 w-9 place-items-center rounded-[9px] bg-ink/[0.05] text-ink-600 hover:bg-ink/[0.08]">
+          <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" aria-hidden="true"><path d="M6.6 4.5h2.6l1.3 3.6-1.8 1.2a9.6 9.6 0 0 0 5.9 5.9l1.2-1.8 3.6 1.3v2.6a1.6 1.6 0 0 1-1.7 1.6A14 14 0 0 1 5 6.2a1.6 1.6 0 0 1 1.6-1.7z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const [done, setDone] = useState<string[]>([]);
-  const vb = `${FRAME.x + 60} ${FRAME.y - 10} 1600 1220`;
-  const vbPhone = '780 360 1480 1170';
+  const [sel, setSel] = useState('TTN-23');
+  const t = FLEET.find((f) => f.id === sel)!;
+  const vb = '770 330 1990 1050';
+  const vbPhone = '820 380 1440 1300';
 
   return (
     <AppLayout>
-      {/* Header */}
-      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-[13px] font-medium text-ink-400">Tuesday, 17 December, updated 14:05</p>
-          <h1 className="mt-1 font-tight text-[32px] font-semibold leading-tight tracking-[-0.03em] md:text-[30px]">
-            Northern corridor
-          </h1>
+      {/* Toolbar */}
+      <header className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="order-last ml-auto md:hidden"><Avatar size={34} /></span>
+          <h1 className="font-tight text-[28px] font-semibold tracking-[-0.03em] md:text-[22px]">Corridor</h1>
+          <span className="hidden items-center gap-1.5 text-[13px] text-ink-400 md:flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#22B573]" />
+            Live, updated 14:05
+          </span>
         </div>
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden items-center gap-2 md:flex">
           <Segmented />
-          <button className="flex h-9 items-center gap-2 rounded-[10px] bg-white px-3.5 text-[13px] font-medium shadow-[0_0_0_1px_rgba(23,20,43,.1),0_1px_2px_rgba(23,20,43,.05)] hover:bg-page">
+          <button className="flex h-8 items-center gap-2 rounded-[9px] border border-ink/[0.1] bg-white px-3 text-[13px] font-medium hover:bg-page">
             <Icon name="doc" className="h-4 w-4 text-ink-400" />
-            Export report
+            Export
           </button>
         </div>
       </header>
 
-      {/* Stat strip */}
-      <section
-        aria-label="Today in numbers"
-        className="-mx-4 mt-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 md:hidden"
-      >
-        {STATS.map((s) => (
-          <div
-            key={s.label}
-            className="min-w-[164px] snap-start rounded-[14px] bg-white px-4 py-3 shadow-[0_0_0_1px_rgba(23,20,43,.06)]"
-          >
-            <p className="text-[13px] font-medium text-ink-400">{s.label}</p>
-            <p className="oc-num mt-1 font-tight text-[22px] font-semibold tracking-[-0.02em]">{s.value}</p>
-            <p className={`mt-0.5 text-[12.5px] ${s.tone}`}>{s.note}</p>
+      {/* Today in one line */}
+      <dl className="mt-3 flex gap-x-8 gap-y-2 overflow-x-auto text-[13px] md:mt-4">
+        {[
+          ['On the road', '24 of 42'],
+          ['On time', '92%'],
+          ['Average transit', '12.4 h'],
+          ['Cost per km', '12.7 MAD'],
+        ].map(([k, v]) => (
+          <div key={k} className="flex shrink-0 items-baseline gap-2">
+            <dt className="text-ink-400">{k}</dt>
+            <dd className="oc-num font-semibold text-ink">{v}</dd>
           </div>
         ))}
+      </dl>
+
+      {/* Map workspace */}
+      <section className="relative -mx-4 mt-4 overflow-hidden bg-[#E9EDF4] md:mx-0 md:rounded-[16px] md:shadow-[0_0_0_1px_rgba(23,20,43,.08)]">
+        <div className="relative h-[380px] pt-10 md:h-[600px] md:pt-0">
+          <CorridorMap variant="day" trucks={TRUCKS} viewBox={vb} k={1.9} className="hidden h-full w-full md:block" />
+          <CorridorMap variant="day" trucks={TRUCKS} viewBox={vbPhone} k={2.4} towns={false} className="h-full w-full md:hidden" />
+        </div>
+
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[200px] bg-[linear-gradient(90deg,rgba(233,237,244,0),#E9EDF4_70%)] md:block" />
+
+        {/* Fleet picker */}
+        <div className="absolute left-4 top-3 flex gap-1.5 md:top-4">
+          {FLEET.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setSel(f.id)}
+              aria-pressed={sel === f.id}
+              className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold shadow-[0_0_0_1px_rgba(23,20,43,.07),0_2px_6px_rgba(23,20,43,.08)] transition ${
+                sel === f.id ? 'bg-ink text-white' : 'bg-white/95 text-ink hover:bg-white'
+              }`}
+            >
+              <i className={`h-1.5 w-1.5 rounded-full ${f.tone === 'amber' ? 'bg-amber-400' : f.tone === 'violet' ? 'bg-violet' : 'bg-lagoon-400'}`} />
+              <span className="oc-num">{f.id}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Docked inspector (desktop) */}
+        <aside className="absolute right-4 top-4 hidden w-[320px] rounded-[14px] bg-white/[0.96] p-5 shadow-[0_0_0_1px_rgba(23,20,43,.07),0_18px_40px_-16px_rgba(23,20,43,.3)] backdrop-blur-xl md:block">
+          <Inspector t={t} />
+        </aside>
       </section>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_368px]">
-        {/* Map */}
-        <section className="relative overflow-hidden rounded-[22px] bg-[#E9EDF4] shadow-[0_0_0_1px_rgba(23,20,43,.07),0_10px_30px_-14px_rgba(23,20,43,.18)]">
-          <div className="relative h-[300px] md:h-[560px]">
-            <CorridorMap variant="day" trucks={TRUCKS} viewBox={vb} k={1.6} className="hidden h-full w-full md:block" />
-            <CorridorMap variant="day" trucks={TRUCKS} viewBox={vbPhone} k={2.4} towns={false} className="h-full w-full md:hidden" />
-          </div>
+      {/* Bottom sheet (phone) */}
+      <section className="relative z-10 -mx-4 -mt-6 rounded-t-[18px] bg-white px-4 pb-5 pt-2 shadow-[0_-8px_24px_-12px_rgba(23,20,43,.25)] md:hidden">
+        <span className="mx-auto mb-3 block h-[5px] w-9 rounded-full bg-ink/15" />
+        <Inspector t={t} />
+      </section>
 
-          <div className="absolute left-3 top-3 flex items-center gap-2 md:left-4 md:top-4">
-            <span className="flex items-center gap-2 rounded-full bg-white/90 py-1.5 pl-2.5 pr-3 text-[12.5px] font-medium shadow-[0_0_0_1px_rgba(23,20,43,.06),0_2px_8px_rgba(23,20,43,.08)] backdrop-blur">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lagoon-400 opacity-60" />
-                <span className="relative h-2 w-2 rounded-full bg-lagoon" />
-              </span>
-              Live, 24 trucks on the road
-            </span>
-          </div>
-          <div className="absolute right-4 top-4 hidden flex-col gap-1.5 rounded-[12px] bg-white/90 px-3 py-2.5 text-[12.5px] text-ink-600 shadow-[0_0_0_1px_rgba(23,20,43,.06),0_2px_8px_rgba(23,20,43,.08)] backdrop-blur md:flex">
-            <span className="flex items-center gap-2"><i className="h-[3px] w-4 rounded bg-[#7B5CFF]" />Main lanes</span>
-            <span className="flex items-center gap-2"><i className="h-[3px] w-4 rounded bg-[#2EC4C6]" />Short haul</span>
-            <span className="flex items-center gap-2"><i className="h-[3px] w-4 rounded bg-[#F0A23B]" />Running late</span>
-          </div>
-
-          {/* Stats floating on the map */}
-          <dl className="absolute inset-x-4 bottom-4 hidden grid-cols-4 rounded-[16px] bg-white/[0.92] shadow-[0_0_0_1px_rgba(23,20,43,.06),0_12px_32px_-12px_rgba(23,20,43,.25)] backdrop-blur-xl md:grid">
-            {STATS.map((st, i) => (
-              <div key={st.label} className={`px-4 py-3 ${i ? 'border-l border-ink/[0.07]' : ''}`}>
-                <dt className="text-[12.5px] font-medium text-ink-400">{st.label}</dt>
-                <dd className="oc-num mt-0.5 whitespace-nowrap font-tight text-[24px] font-semibold tracking-[-0.02em]">{st.value}</dd>
-                <dd className={`text-[12.5px] ${st.tone}`}>{st.note}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
+      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         {/* Needs you */}
-        <section className="xl:row-span-2">
-          <div className="flex items-baseline justify-between px-1">
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Needs you</h2>
-            <span className="text-[13px] text-ink-400">{ASKS.length - done.length} open</span>
+        <section>
+          <div className="flex items-baseline justify-between border-b border-ink/[0.08] pb-2">
+            <h2 className="text-[15px] font-semibold">Needs you</h2>
+            <span className="oc-num text-[13px] text-ink-400">{ASKS.length - done.length} open</span>
           </div>
-          <ul className="mt-2.5 overflow-hidden rounded-[18px] bg-white shadow-[0_0_0_1px_rgba(23,20,43,.06)]">
-            {ASKS.map((a, i) => {
+          <ul>
+            {ASKS.map((a) => {
               const isDone = done.includes(a.id);
               return (
-                <li key={a.id} className={`px-4 py-4 ${i ? 'border-t border-ink/[0.06]' : ''}`}>
-                  <div className="flex gap-3">
-                    <span className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${dot[a.tone]}`} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-[14.5px] font-semibold leading-snug">{a.title}</p>
-                        <span className="shrink-0 text-[12px] text-ink-400">{a.time}</span>
-                      </div>
-                      <p className="mt-0.5 text-[13.5px] leading-snug text-ink-600">{a.body}</p>
-                      <div className="mt-3 flex gap-2">
-                        {isDone ? (
-                          <span className="flex h-8 items-center gap-1.5 text-[13px] font-medium text-lagoon">
-                            <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                            Done
-                          </span>
-                        ) : (
-                          <>
-                            <button
-                              onClick={() => setDone((d) => [...d, a.id])}
-                              className={`h-8 rounded-[9px] px-3 text-[13px] font-semibold transition ${btn[a.tone]}`}
-                            >
-                              {a.action}
-                            </button>
-                            <button className="h-8 rounded-[9px] px-3 text-[13px] font-medium text-ink-600 hover:bg-ink/[0.05]">
-                              Details
-                            </button>
-                          </>
-                        )}
-                      </div>
+                <li key={a.id} className="flex gap-3 border-b border-ink/[0.06] py-3.5">
+                  <span className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${isDone ? 'bg-ink/15' : dot[a.tone]}`} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className={`text-[14px] font-semibold leading-snug ${isDone ? 'text-ink-400 line-through decoration-ink/20' : ''}`}>{a.title}</p>
+                      <span className="shrink-0 text-[12px] text-ink-400">{a.time}</span>
                     </div>
+                    <p className="mt-0.5 text-[13px] leading-snug text-ink-600">{a.body}</p>
+                    {!isDone && (
+                      <button
+                        onClick={() => setDone((d) => [...d, a.id])}
+                        className="mt-2 text-[13px] font-semibold text-violet hover:text-violet-600"
+                      >
+                        {a.action}
+                      </button>
+                    )}
                   </div>
                 </li>
               );
             })}
           </ul>
-
-          <h2 className="mt-6 px-1 text-[17px] font-semibold tracking-[-0.01em]">Today</h2>
-          <ol className="mt-2.5 rounded-[18px] bg-white px-4 py-1 shadow-[0_0_0_1px_rgba(23,20,43,.06)]">
-            {ACTIVITY.map((e, i) => (
-              <li key={e.time} className={`flex gap-3 py-3 ${i ? 'border-t border-ink/[0.06]' : ''}`}>
-                <span className="oc-num w-11 shrink-0 text-[13px] font-medium text-ink-400">{e.time}</span>
-                <span className="text-[13.5px] leading-snug text-ink-600">{e.text}</span>
-              </li>
-            ))}
-          </ol>
         </section>
 
         {/* Lanes */}
-        <section className="overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(23,20,43,.06)]">
-          <div className="flex items-baseline justify-between px-5 pb-2 pt-4">
+        <section>
+          <div className="flex items-baseline justify-between border-b border-ink/[0.08] pb-2">
             <h2 className="text-[15px] font-semibold">Lanes</h2>
             <a href="/route-optimization" className="text-[13px] font-medium text-violet hover:underline">Plan routes</a>
           </div>
           <table className="w-full text-left text-[13.5px]">
             <thead className="hidden text-[12.5px] text-ink-400 md:table-header-group">
-              <tr className="border-y border-ink/[0.06] bg-page/60">
-                <th className="px-5 py-2 font-medium">Lane</th>
+              <tr>
+                <th className="py-2 font-medium">Lane</th>
                 <th className="px-3 py-2 font-medium">Trucks</th>
-                <th className="px-3 py-2 font-medium">On time, last 30 days</th>
-                <th className="px-5 py-2 text-right font-medium">Next arrival</th>
+                <th className="px-3 py-2 font-medium">On time, 30 days</th>
+                <th className="py-2 text-right font-medium">Next arrival</th>
               </tr>
             </thead>
             <tbody>
               {LANES.map((l) => (
-                <tr key={l.from + l.to} className="border-t border-ink/[0.06] first:border-t-0 md:first:border-t">
-                  <td className="px-5 py-3">
+                <tr key={l.from + l.to} className="border-t border-ink/[0.06]">
+                  <td className="py-2.5">
                     <div className="flex items-center gap-2.5">
-                      <i className="h-6 w-[3px] rounded-full" style={{ background: l.tone }} />
+                      <i className="h-[7px] w-[7px] shrink-0 rounded-[2px]" style={{ background: l.tone }} />
                       <div>
                         <p className="font-medium">{l.from} to {l.to}</p>
-                        <p className="text-[12.5px] text-ink-400 md:hidden">
-                          {l.trucks} trucks, {l.onTime}% on time
-                        </p>
+                        <p className="text-[12.5px] text-ink-400 md:hidden">{l.trucks} trucks, {l.onTime}% on time</p>
                       </div>
                     </div>
                   </td>
-                  <td className="oc-num hidden px-3 py-3 text-ink-600 md:table-cell">{l.trucks}</td>
-                  <td className="hidden px-3 py-3 md:table-cell">
-                    <div className="flex items-center gap-3">
-                      <div className="h-1.5 w-32 overflow-hidden rounded-full bg-ink/[0.07]">
-                        <div
-                          className={`h-full rounded-full ${l.onTime < 85 ? 'bg-amber-400' : 'bg-lagoon-400'}`}
-                          style={{ width: `${l.onTime}%` }}
-                        />
+                  <td className="oc-num hidden px-3 py-2.5 text-ink-600 md:table-cell">{l.trucks}</td>
+                  <td className="hidden px-3 py-2.5 md:table-cell">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-1 w-24 overflow-hidden rounded-full bg-ink/[0.07]">
+                        <div className={`h-full rounded-full ${l.onTime < 85 ? 'bg-amber-400' : 'bg-ink/40'}`} style={{ width: `${l.onTime}%` }} />
                       </div>
-                      <span className="oc-num w-10 text-ink-600">{l.onTime}%</span>
+                      <span className={`oc-num w-9 ${l.onTime < 85 ? 'font-semibold text-amber' : 'text-ink-600'}`}>{l.onTime}%</span>
                     </div>
                   </td>
-                  <td className="px-5 py-3 text-right">
+                  <td className="py-2.5 text-right">
                     <p className="oc-num font-medium">{l.next}</p>
-                    {l.late && <p className="text-[12.5px] font-medium text-amber">{l.late}</p>}
+                    {l.late && <p className="text-[12px] font-medium text-amber">{l.late}</p>}
                   </td>
                 </tr>
               ))}
