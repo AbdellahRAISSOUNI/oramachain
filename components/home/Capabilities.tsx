@@ -1,9 +1,9 @@
 'use client';
 
-import CorridorMap, { LANES, through } from '../brand/CorridorMap';
+import CorridorMap, { LANES, road } from '../brand/CorridorMap';
 
 const coast = LANES.find((l) => l.id === 'tet-alh')!.d;
-const inland = through(['Tétouan', [630, 440], [642, 520], [676, 600], 'Chefchaouen', [860, 690], [1040, 720], [1240, 690], [1360, 640], 'Al Hoceima']);
+const inland = road('tet-chf', 'chf-alh');
 
 function Reroute() {
   return (

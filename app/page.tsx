@@ -1,7 +1,6 @@
 import Header from '../components/Header';
-import HeroSection from '../components/HeroSection';
+import CorridorStory from '../components/home/CorridorStory';
 import ProductReveal from '../components/home/ProductReveal';
-import Capabilities from '../components/home/Capabilities';
 import Closing from '../components/home/Closing';
 
 export default function Home() {
@@ -9,9 +8,8 @@ export default function Home() {
     <>
       <Header tone="dark" />
       <main>
-        <HeroSection />
+        <CorridorStory />
         <ProductReveal />
-        <Capabilities />
       </main>
       <Closing />
     </>

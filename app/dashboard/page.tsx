@@ -8,7 +8,7 @@ import CorridorMap, { FRAME } from '../../components/brand/CorridorMap';
 const TRUCKS = [
   { id: 'TNG-45', lane: 'med-tng', dur: 16 },
   { id: 'TNG-51', lane: 'med-tng', dur: 16, begin: -9 },
-  { id: 'TTN-23', lane: 'tet-alh', dur: 30, begin: -12, tone: 'amber' as const },
+  { id: 'TTN-23', lane: 'tet-alh', dur: 30, tone: 'amber' as const, at: 0.188 }, // held at Oued Laou
   { id: 'CHF-08', lane: 'chf-alh', dur: 26, begin: -6 },
   { id: 'MED-31', lane: 'med-tet', dur: 14, begin: -3 },
   { id: 'LAR-12', lane: 'tng-lar', dur: 18, begin: -7 },
@@ -20,7 +20,7 @@ const FLEET = [
     id: 'TTN-23', lane: 'Tétouan to Al Hoceima', status: 'Held at checkpoint', late: '42 min late', tone: 'amber',
     driver: 'Youssef Amrani', load: '18 pallets of citrus for Maroc Agrumes', progress: 46,
     stops: [
-      { place: 'Tétouan depot', time: '11:30', note: 'Left on time', state: 'done' },
+      { place: 'Tétouan depot', time: '12:40', note: 'Left on time', state: 'done' },
       { place: 'Oued Laou checkpoint', time: '13:23', note: 'Held for inspection since 13:23', state: 'now' },
       { place: 'Al Hoceima', time: '17:47', note: 'Booked for 17:05', state: 'next' },
     ],

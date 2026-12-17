@@ -1,5 +1,6 @@
 'use client';
 
+import type React from 'react';
 import corridor from './corridor.json';
 
 /*
@@ -9,14 +10,15 @@ import corridor from './corridor.json';
 
 type Pt = [number, number];
 export type Lane = { id: string; d: string; tone: 'violet' | 'lagoon' | 'amber'; label?: string };
-export type Truck = { id: string; lane: string; dur: number; begin?: number; tone?: Lane['tone'] };
+export type Truck = { id: string; lane: string; dur: number; begin?: number; tone?: Lane['tone']; at?: number };
 
-const C = corridor as {
+const C = corridor as unknown as {
   w: number;
   h: number;
   land: string[];
   roads: Record<string, string[]>;
-  places: { n: string; x: number; y: number }[];
+  places: { n: string; x: number; y: number; minor?: boolean }[];
+  routes: Record<string, Pt[]>;
   ox: number;
   oy: number;
 };
@@ -46,16 +48,34 @@ export function through(names: (string | Pt)[]): string {
   return d;
 }
 
+// A smooth path along a real road (Natural Earth road network, plus the N16 coast road traced along the coastline)
+export function smooth(pts: Pt[]): string {
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1: Pt = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2: Pt = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+export const roadPts = (id: string): Pt[] => C.routes[id];
+export const road = (...ids: string[]): string => smooth(ids.flatMap((id, i) => (i ? C.routes[id].slice(1) : C.routes[id])));
+
 // The lanes OramaChain watches, following the real roads between the hubs
 export const LANES: Lane[] = [
-  { id: 'med-tng', tone: 'violet', d: through(['Tanger Med', [520, 228], [455, 236], 'Tangier']) },
-  { id: 'med-tet', tone: 'lagoon', d: through(['Tanger Med', [640, 205], [650, 260], [672, 322], 'Tétouan']) },
-  { id: 'tng-lar', tone: 'violet', d: through(['Tangier', [348, 352], [318, 408], 'Asilah', [312, 540], [276, 598], 'Larache']) },
-  { id: 'tet-chf', tone: 'lagoon', d: through(['Tétouan', [630, 440], [642, 520], [676, 600], 'Chefchaouen']) },
-  { id: 'tet-alh', tone: 'amber', d: through(['Tétouan', [770, 430], [900, 560], [1060, 640], [1210, 650], [1330, 612], 'Al Hoceima']) },
-  { id: 'chf-alh', tone: 'violet', d: through(['Chefchaouen', [860, 690], [1040, 720], [1240, 690], [1360, 640], 'Al Hoceima']) },
+  { id: 'med-tng', tone: 'violet', d: road('med-tng') },
+  { id: 'med-tet', tone: 'lagoon', d: road('med-tet') },
+  { id: 'tng-lar', tone: 'violet', d: road('tng-lar') },
+  { id: 'tet-chf', tone: 'lagoon', d: road('tet-chf') },
+  { id: 'tet-alh', tone: 'amber', d: road('tet-alh') },
+  { id: 'chf-alh', tone: 'violet', d: road('chf-alh') },
 ];
 
+export const TONES = { violet: '#7B5CFF', lagoon: '#2EC4C6', amber: '#F0A23B' };
 export const HUBS = ['Tanger Med', 'Tangier', 'Tétouan', 'Chefchaouen', 'Al Hoceima', 'Larache'];
 
 const PAL = {
@@ -97,6 +117,8 @@ export default function CorridorMap({
   live = true,
   k = 1,
   towns = true,
+  svgRef,
+  children,
 }: {
   variant?: 'night' | 'day';
   lanes?: Lane[];
@@ -108,11 +130,14 @@ export default function CorridorMap({
   live?: boolean;
   k?: number;
   towns?: boolean;
+  svgRef?: React.Ref<SVGSVGElement>;
+  children?: React.ReactNode;
 }) {
   const P = PAL[variant];
   const id = `cm-${variant}`;
   return (
     <svg
+      ref={svgRef}
       viewBox={viewBox || frameBox()}
       preserveAspectRatio="xMidYMid slice"
       className={className}
@@ -179,19 +204,21 @@ export default function CorridorMap({
         return (
           <g key={t.id}>
             <circle r={13 * k} fill={c} opacity={0.18}>
-              <animateMotion dur={`${t.dur}s`} begin={`${t.begin || 0}s`} repeatCount="indefinite" path={lane.d} />
+              {t.at != null ? <animateMotion dur="1s" keyPoints={`${t.at};${t.at}`} keyTimes="0;1" calcMode="linear" fill="freeze" path={lane.d} /> : <animateMotion dur={`${t.dur}s`} begin={`${t.begin || 0}s`} repeatCount="indefinite" path={lane.d} />}
             </circle>
             <circle r={5.5 * k} fill="#fff" stroke={c} strokeWidth={3 * k}>
-              <animateMotion dur={`${t.dur}s`} begin={`${t.begin || 0}s`} repeatCount="indefinite" path={lane.d} />
+              {t.at != null ? <animateMotion dur="1s" keyPoints={`${t.at};${t.at}`} keyTimes="0;1" calcMode="linear" fill="freeze" path={lane.d} /> : <animateMotion dur={`${t.dur}s`} begin={`${t.begin || 0}s`} repeatCount="indefinite" path={lane.d} />}
             </circle>
           </g>
         );
       })}
 
+      {children}
+
       {labels &&
-        C.places.map((p) => {
+        C.places.filter((p) => !p.minor).map((p) => {
           const hub = HUBS.includes(p.n);
-          const below = ['Tanger Med', 'Ceuta', 'Gibraltar', 'Al Hoceima'].includes(p.n);
+          const below = ['Tanger Med', 'Gibraltar', 'Al Hoceima'].includes(p.n);
           if (!hub && !towns) return null;
           return (
             <g key={p.n}>

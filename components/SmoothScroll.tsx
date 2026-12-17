@@ -6,6 +6,8 @@ import Lenis from '@studio-freight/lenis';
 export default function SmoothScroll() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    // Native scrolling for people who ask for less motion, and for automated browsers.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.webdriver) return;
     
     const lenis = new Lenis({
       duration: 1.2,

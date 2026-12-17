@@ -30,7 +30,10 @@ export default function Header({ tone = 'light' }: { tone?: 'light' | 'dark' }) 
   const pathname = usePathname();
 
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 40);
+    const on = () => {
+      const d = document.querySelector('[data-header="dark"]');
+      setScrolled(d ? d.getBoundingClientRect().bottom < 64 : window.scrollY > 40);
+    };
     on();
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
