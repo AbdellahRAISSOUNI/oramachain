@@ -101,23 +101,23 @@ export default function RouteComparison({ isOptimized }: RouteComparisonProps) {
   
   // Initialize the client-side only data
   useEffect(() => {
-    setIsClient(true);
-    
-    // Initialize Leaflet icons on client-side only
-    if (typeof window !== 'undefined' && L) {
-      // Create icons
-      DefaultIcon = DefaultIconProps ? L.icon(DefaultIconProps) : null;
-      WarehouseIcon = WarehouseIconProps ? L.icon(WarehouseIconProps) : null;
-      factoryIcon = FactoryIconProps ? L.icon(FactoryIconProps) : null;
-      portIcon = PortIconProps ? L.icon(PortIconProps) : null;
-      storeIcon = StoreIconProps ? L.icon(StoreIconProps) : null;
-      
-      // Set default icon
-      if (DefaultIcon && L.Marker && L.Marker.prototype) {
-        L.Marker.prototype.options.icon = DefaultIcon;
-      }
-    }
-    
+    // Leaflet has to be loaded as a module here: next/dynamic returns a component, not the library
+    import('leaflet').then((mod) => {
+      const Lf = mod.default;
+      const pin = (bg: string, glyph: string) => Lf.divIcon({
+        className: '',
+        html: `<div style="width:30px;height:30px;border-radius:50%;background:${bg};border:3px solid #fff;box-shadow:0 2px 8px rgba(20,12,51,.35);display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px/1 system-ui">${glyph}</div>`,
+        iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -16],
+      });
+      DefaultIcon = pin('#6d28d9', '•');
+      WarehouseIcon = pin('#6d28d9', 'W');
+      factoryIcon = pin('#0e7490', 'F');
+      portIcon = pin('#1d4ed8', 'P');
+      storeIcon = pin('#be185d', 'S');
+      Lf.Marker.prototype.options.icon = DefaultIcon;
+      setIsClient(true);
+    });
+
     // Sample facilities data
     const sampleFacilities: Facility[] = [
       {

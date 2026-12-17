@@ -1,504 +1,130 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import Image from 'next/image';
+import Link from 'next/link';
+import CorridorMap, { FRAME } from './brand/CorridorMap';
 
-const HeroSection = () => {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const heroRef = useRef<HTMLDivElement>(null);
-  const mockupRef = useRef<HTMLDivElement>(null);
-  const { scrollY } = useScroll();
-  
-  // Transform values for scroll animations
-  const dashboardOpacity = useTransform(scrollY, [0, 150, 300], [0, 1, 1]);
-  const dashboardY = useTransform(scrollY, [0, 300], [120, 0]);
-  const dashboardScale = useTransform(scrollY, [0, 300], [0.85, 1]);
-  const dashboardRotateX = useTransform(scrollY, [0, 300], [15, 0]);
-  const dashboardRotateY = useTransform(scrollY, [0, 300], [5, 0]);
-  const dashboardZ = useTransform(scrollY, [0, 300], [-100, 0]);
+const trucks = [
+  { id: 'TNG-45', lane: 'med-tng', dur: 14 },
+  { id: 'TTN-23', lane: 'tet-alh', dur: 26, begin: -9 },
+  { id: 'CHF-08', lane: 'chf-alh', dur: 22, begin: -4 },
+  { id: 'MED-31', lane: 'med-tet', dur: 12, begin: -6 },
+  { id: 'LAR-12', lane: 'tng-lar', dur: 18, begin: -11 },
+  { id: 'TET-02', lane: 'tet-chf', dur: 13, begin: -2 },
+];
 
-  // Handle mouse movement for mockup rotation
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (mockupRef.current) {
-        const rect = mockupRef.current.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / rect.width - 0.5;
-        const y = (e.clientY - rect.top) / rect.height - 0.5;
-        setMousePosition({ x, y });
-      }
-    };
+const rows = [
+  { id: 'TNG-45', from: 'Tanger Med', to: 'Tangier', eta: '14:20', state: 'On time', tone: 'ok' },
+  { id: 'TTN-23', from: 'Tétouan', to: 'Al Hoceima', eta: '17:05', state: '42 min late', tone: 'late' },
+  { id: 'CHF-08', from: 'Chefchaouen', to: 'Al Hoceima', eta: '18:40', state: 'On time', tone: 'ok' },
+];
 
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-    };
-  }, []);
-
+export default function HeroSection() {
+  // Wide frame: the Atlantic on the left leaves room for the words
+  const vb = `${FRAME.x - 540} ${FRAME.y - 420} 2080 1300`;
+  const vbMob = '800 330 1420 1240';
   return (
-    <div 
-      ref={heroRef}
-      className="relative min-h-[100vh] md:min-h-[120vh] flex flex-col items-center justify-start pt-32 px-6 md:px-16 overflow-hidden"
-    >
-      {/* Night sky gradient background */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#0F172A] via-[#1E293B] to-[#334155] opacity-5 z-0"></div>
-      
-      {/* Animated particles */}
-      <div className="absolute inset-0 z-0">
-        <div 
-          className="absolute inset-0 opacity-[0.03]" 
-          data-scroll-parallax="0.05"
-          style={{ 
-            backgroundImage: 'radial-gradient(circle, #683cec 1px, transparent 1px)',
-            backgroundSize: '40px 40px'
-          }}
-        ></div>
+    <section className="relative isolate overflow-hidden bg-[#110D27] text-white">
+      {/* Map */}
+      <div className="absolute inset-0 hidden md:block">
+        <CorridorMap variant="night" trucks={trucks} viewBox={vb} className="h-full w-full" />
       </div>
+      <div className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,#110D27_0%,rgba(17,13,39,.94)_26%,rgba(17,13,39,.5)_42%,rgba(17,13,39,0)_58%)] md:block" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-32 bg-gradient-to-t from-[#110D27] to-transparent md:block" />
 
-      {/* Content section */}
-      <div className="max-w-7xl mx-auto w-full flex flex-col md:items-center z-10 mb-24">
-        {/* Headline */}
-        <div className="text-center mb-8">
-          <div className="flex flex-wrap justify-center gap-x-3 md:gap-x-5 gap-y-0 mx-auto max-w-5xl mb-4">
-            {[
-              {text: 'The', color: 'text-[#111827]', className: ''},
-              {text: 'First', color: 'text-[#111827]', className: ''},
-              {text: '✦', color: 'text-[#683cec]', className: 'mx-2'},
-              {text: 'AI-Native', color: '', className: 'text-gradient-blue'},
-              {text: 'Platform', color: 'text-[#111827]', className: ''},
-              {text: 'for', color: 'text-[#111827]', className: ''},
-              {text: 'your', color: 'text-[#111827]', className: ''},
-              {text: 'Fleet', color: 'text-[#111827]', className: ''}
-            ].map((word, index) => (
-              <motion.div 
-                key={index} 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ 
-                  duration: 0.5, 
-                  delay: 0.1 + index * 0.1,
-                  ease: [0.25, 0.1, 0.25, 1] 
-                }}
-                className={`${word.className}`}
-              >
-                <span
-                  className={`text-4xl md:text-5xl lg:text-7xl font-display font-bold ${word.color}`}
-                >
-                  {word.text}
-                </span>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Description text */}
-          <motion.div 
-            className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto mt-6"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ 
-              duration: 0.6, 
-              delay: 0.8,
-              ease: [0.25, 0.1, 0.25, 1] 
-            }}
-          >
-            <span className="text-[#556068] font-normal">
-              OramaChain AI-Native Platform equips transportation and logistics companies 
-              with flexibility, connectivity, and AI tools for peak team performance.
+      <div className="relative mx-auto flex max-w-[1240px] flex-col px-5 pb-6 pt-24 md:min-h-[max(100svh,760px)] md:justify-center md:px-8 md:pb-16 md:pt-24">
+        <div className="max-w-[560px]">
+          <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/[.07] px-3 py-1.5 text-[13px] font-medium text-white/80 ring-1 ring-white/10">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lagoon-400 opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-lagoon-400" />
             </span>
-          </motion.div>
-
-          {/* CTA Buttons */}
-          <motion.div 
-            className="mt-10 flex flex-wrap justify-center gap-4"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ 
-              duration: 0.6, 
-              delay: 1,
-              ease: [0.25, 0.1, 0.25, 1] 
-            }}
-          >
-            <a 
-              href="#features" 
-              className="px-8 py-4 rounded-full bg-[#683cec] text-white text-lg font-medium hover:bg-opacity-90 transition-all inline-flex items-center group shadow-lg shadow-[#683cec]/20"
-              data-scroll-to
-            >
-              Get started
-              <svg 
-                className="ml-2 w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" 
-                fill="none" 
-                stroke="currentColor" 
-                viewBox="0 0 24 24" 
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-              </svg>
-            </a>
-            
-            <a 
-              href="#demo" 
-              className="px-8 py-4 rounded-full bg-white text-[#111827] border border-gray-200 text-lg font-medium hover:bg-gray-50 transition-all inline-flex items-center shadow-sm"
+            Live across northern Morocco
+          </p>
+          <h1 className="font-tight text-[36px] font-semibold leading-[1.04] tracking-[-0.032em] md:text-[58px] md:leading-[1.02] md:tracking-[-0.038em]">
+            Every truck from Tanger Med to Al Hoceima, on one live map.
+          </h1>
+          <p className="mt-5 max-w-[470px] text-[17px] leading-[1.55] text-white/65 md:mt-6 md:text-[18px]">
+            OramaChain follows your fleet, depots and suppliers across the region, and tells your team which route, load or
+            supplier to change next.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link
+              href="/contact"
+              className="rounded-full bg-white px-5 py-3 text-[15px] font-semibold tracking-[-0.01em] text-ink-900 transition hover:bg-white/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lagoon-400"
             >
               Book a demo
-            </a>
-          </motion.div>
+            </Link>
+            <Link
+              href="/dashboard"
+              className="rounded-full px-5 py-3 text-[15px] font-medium text-white ring-1 ring-white/20 transition hover:bg-white/[.06]"
+            >
+              Open the dashboard
+            </Link>
+          </div>
+          <p className="mt-10 hidden max-w-[440px] text-[13.5px] leading-[1.55] text-white/45 md:block">
+            Watching 42 trucks, 8 warehouses and 1,450 km of road in the Tanger-Tétouan-Al Hoceima region.
+          </p>
         </div>
-      </div>
-      
-      {/* 3D Dashboard visualization */}
-      <motion.div 
-        ref={mockupRef}
-        className="relative w-full max-w-5xl mx-auto dashboard-glow"
-        style={{
-          opacity: dashboardOpacity,
-          y: dashboardY,
-          scale: dashboardScale,
-          rotateX: dashboardRotateX,
-          rotateY: dashboardRotateY,
-          z: dashboardZ,
-          transformOrigin: 'center'
-        }}
-        initial={{ opacity: 0, y: 100 }}
-      >
-        <div
-          className="relative w-full rounded-xl overflow-hidden shadow-[0_20px_60px_-15px_rgba(104,60,236,0.3)]"
-          style={{
-            perspective: '1500px',
-            transformStyle: 'preserve-3d',
-            transform: `rotateY(${mousePosition.x * 5}deg) rotateX(${-mousePosition.y * 5}deg)`
-          }}
-        >
-          {/* Dashboard SVG - OramaChain dashboard */}
-          <div className="w-full aspect-[16/10] rounded-xl overflow-hidden bg-white">
-            <div className="absolute top-0 left-0 right-0 h-12 bg-[#291859] flex items-center px-4 z-10 rounded-t-xl">
-              <div className="flex space-x-2">
-                <div className="w-3 h-3 rounded-full bg-red-400"></div>
-                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
-                <div className="w-3 h-3 rounded-full bg-green-400"></div>
-              </div>
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 text-white h-12 flex items-center">
-                <motion.div 
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 1.5, duration: 0.5 }}
-                  className="flex items-center"
-                >
-                  <div className="w-5 h-5 mr-2 relative">
-                    <Image 
-                      src="/logo/logo-icon-light-transparent.png"
-                      alt="OramaChain"
-                      width={20}
-                      height={20}
-                      className="object-contain w-full h-full"
-                      onError={(e) => {
-                        // Fallback if image doesn't exist
-                        const target = e.target as HTMLImageElement;
-                        target.src = "/images/logo.svg";
-                      }}
-                    />
-                  </div>
-                  <span className="text-sm font-semibold">OramaChain</span>
-                </motion.div>
-              </div>
-              <div className="absolute top-0 right-4 h-12 flex items-center space-x-4">
-                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9'%3E%3C/path%3E%3Cpath d='M13.73 21a2 2 0 0 1-3.46 0'%3E%3C/path%3E%3C/svg%3E" alt="notifications" className="w-5 h-5" />
-                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'%3E%3C/path%3E%3Ccircle cx='12' cy='7' r='4'%3E%3C/circle%3E%3C/svg%3E" alt="profile" className="w-5 h-5" />
-                <div className="w-8 h-8 rounded-full bg-[#683cec] flex items-center justify-center overflow-hidden">
-                  <div className="relative w-5 h-5">
-                    <Image
-                      src="/logo/logo-icon-light-transparent.png"
-                      alt="OramaChain"
-                      fill
-                      className="object-contain"
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.src = "/images/logo.svg";
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
+
+        {/* Map on phones */}
+        <div className="relative -mx-5 mt-8 h-[360px] md:hidden">
+          <CorridorMap variant="night" trucks={trucks} viewBox={vbMob} k={2.7} towns={false} className="h-full w-full" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#110D27] to-transparent" />
+          <div className="oc-glass-dark absolute inset-x-4 bottom-3 flex items-center justify-between rounded-2xl px-4 py-3 ring-1 ring-white/10">
+            <div>
+              <p className="oc-num text-[15px] font-semibold">TTN-23</p>
+              <p className="text-[13px] text-white/55">Tétouan to Al Hoceima</p>
             </div>
-            
-            <div className="absolute left-0 top-12 bottom-0 w-16 bg-[#291859] flex flex-col items-center pt-4 space-y-6">
-              <motion.div 
-                className="w-10 h-10 rounded-lg bg-[#683cec] flex items-center justify-center"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 1.6, duration: 0.5 }}
-              >
-                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7'%3E%3C/rect%3E%3Crect x='14' y='3' width='7' height='7'%3E%3C/rect%3E%3Crect x='14' y='14' width='7' height='7'%3E%3C/rect%3E%3Crect x='3' y='14' width='7' height='7'%3E%3C/rect%3E%3C/svg%3E" alt="dashboard" className="w-5 h-5" />
-              </motion.div>
-              <motion.div 
-                className="w-10 h-10 rounded-lg bg-transparent flex items-center justify-center"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 1.7, duration: 0.5 }}
-              >
-                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'%3E%3C/path%3E%3Ccircle cx='9' cy='7' r='4'%3E%3C/circle%3E%3Cpath d='M23 21v-2a4 4 0 0 0-3-3.87'%3E%3C/path%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'%3E%3C/path%3E%3C/svg%3E" alt="management" className="w-5 h-5" />
-              </motion.div>
-              <motion.div 
-                className="w-10 h-10 rounded-lg bg-transparent flex items-center justify-center"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 1.8, duration: 0.5 }}
-              >
-                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1' y='4' width='22' height='16' rx='2' ry='2'%3E%3C/rect%3E%3Cline x1='1' y1='10' x2='23' y2='10'%3E%3C/line%3E%3C/svg%3E" alt="office" className="w-5 h-5" />
-              </motion.div>
-              <motion.div 
-                className="w-10 h-10 rounded-lg bg-transparent flex items-center justify-center"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 1.9, duration: 0.5 }}
-              >
-                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'%3E%3C/path%3E%3Cpolyline points='9 22 9 12 15 12 15 22'%3E%3C/polyline%3E%3C/svg%3E" alt="warehouse" className="w-5 h-5" />
-              </motion.div>
-            </div>
-            
-            <div className="absolute left-16 right-0 top-12 bottom-0 bg-gray-50 p-6 rounded-bl-xl overflow-y-auto">
-              <motion.div 
-                className="mb-6"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.6, duration: 0.5 }}
-              >
-                <h2 className="text-xl font-bold text-[#291859] mb-2">Welcome to OramaChain Fleet Management 👋</h2>
-              </motion.div>
-              
-              <div className="grid grid-cols-3 gap-6 mb-8">
-                <motion.div 
-                  className="bg-white rounded-xl p-4 shadow-sm border border-gray-100"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 1.7, duration: 0.5 }}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-medium text-gray-500">Total vehicles</h3>
-                    <div className="px-2 py-1 rounded-full bg-green-100 text-green-800 text-xs">+12%</div>
-                  </div>
-                  <div className="text-3xl font-bold text-[#291859]">152</div>
-                </motion.div>
-                
-                <motion.div 
-                  className="bg-white rounded-xl p-4 shadow-sm border border-gray-100"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 1.8, duration: 0.5 }}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-medium text-gray-500">Active routes</h3>
-                    <div className="px-2 py-1 rounded-full bg-blue-100 text-blue-800 text-xs">+5.7%</div>
-                  </div>
-                  <div className="text-3xl font-bold text-[#291859]">38</div>
-                </motion.div>
-                
-                <motion.div 
-                  className="bg-white rounded-xl p-4 shadow-sm border border-gray-100"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 1.9, duration: 0.5 }}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-medium text-gray-500">Efficiency score</h3>
-                    <div className="px-2 py-1 rounded-full bg-purple-100 text-purple-800 text-xs">+8.3%</div>
-                  </div>
-                  <div className="text-3xl font-bold text-[#291859]">94.2%</div>
-                </motion.div>
-              </div>
-              
-              {/* Map with fleet visualization */}
-              <motion.div 
-                className="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 mb-8 h-64 relative"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 2.0, duration: 0.5 }}
-              >
-                <div className="absolute inset-0 bg-[#F7F9FC]">
-                  {/* Map background */}
-                  <div className="absolute inset-0 opacity-90" style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='800' height='400' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='grad1' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' style='stop-color:%23E3EAF5;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%23F7F9FC;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect fill='url(%23grad1)' x='0' y='0' width='800' height='400' /%3E%3Cpath d='M100,100 L200,120 L300,90 L400,150 L500,110 L600,140' stroke='%23E0E7EF' stroke-width='2' fill='none' /%3E%3Cpath d='M150,200 L250,180 L350,220 L450,190 L550,230 L650,170' stroke='%23E0E7EF' stroke-width='2' fill='none' /%3E%3Cpath d='M100,250 L200,270 L300,240 L400,280 L500,250 L600,290' stroke='%23E0E7EF' stroke-width='2' fill='none' /%3E%3Ccircle cx='200' cy='120' r='5' fill='%23E0E7EF' /%3E%3Ccircle cx='400' cy='150' r='5' fill='%23E0E7EF' /%3E%3Ccircle cx='250' cy='180' r='5' fill='%23E0E7EF' /%3E%3Ccircle cx='450' cy='190' r='5' fill='%23E0E7EF' /%3E%3Ccircle cx='300' cy='240' r='5' fill='%23E0E7EF' /%3E%3Ccircle cx='500' cy='250' r='5' fill='%23E0E7EF' /%3E%3C/svg%3E")`
-                  }}></div>
-                  
-                  {/* Active vehicles on map */}
-                  <motion.div 
-                    className="absolute h-4 w-4 rounded-full bg-[#683cec] shadow-lg shadow-[#683cec]/30"
-                    style={{ left: '30%', top: '25%' }}
-                    animate={{ 
-                      scale: [1, 1.2, 1],
-                      opacity: [1, 0.8, 1] 
-                    }}
-                    transition={{ 
-                      repeat: Infinity, 
-                      duration: 2,
-                      ease: "easeInOut" 
-                    }}
-                  >
-                    <div className="absolute inset-0 rounded-full bg-[#683cec] animate-ping opacity-50"></div>
-                  </motion.div>
-                  
-                  <motion.div 
-                    className="absolute h-4 w-4 rounded-full bg-[#683cec] shadow-lg shadow-[#683cec]/30"
-                    style={{ left: '45%', top: '60%' }}
-                    animate={{ 
-                      scale: [1, 1.2, 1],
-                      opacity: [1, 0.8, 1] 
-                    }}
-                    transition={{ 
-                      repeat: Infinity, 
-                      duration: 2,
-                      delay: 0.5,
-                      ease: "easeInOut" 
-                    }}
-                  >
-                    <div className="absolute inset-0 rounded-full bg-[#683cec] animate-ping opacity-50"></div>
-                  </motion.div>
-                  
-                  <motion.div 
-                    className="absolute h-4 w-4 rounded-full bg-[#683cec] shadow-lg shadow-[#683cec]/30"
-                    style={{ left: '70%', top: '40%' }}
-                    animate={{ 
-                      scale: [1, 1.2, 1],
-                      opacity: [1, 0.8, 1] 
-                    }}
-                    transition={{ 
-                      repeat: Infinity, 
-                      duration: 2,
-                      delay: 1,
-                      ease: "easeInOut" 
-                    }}
-                  >
-                    <div className="absolute inset-0 rounded-full bg-[#683cec] animate-ping opacity-50"></div>
-                  </motion.div>
-                  
-                  {/* Map route lines */}
-                  <svg width="100%" height="100%" className="absolute inset-0">
-                    <motion.path 
-                      d="M240,100 C280,120 320,150 360,200 C400,250 450,240 560,160" 
-                      stroke="#683cec" 
-                      strokeWidth="2" 
-                      fill="none"
-                      strokeDasharray="250"
-                      strokeDashoffset="250"
-                      animate={{ strokeDashoffset: 0 }}
-                      transition={{ duration: 1.5, delay: 2.2 }}
-                    />
-                    <motion.path 
-                      d="M150,240 C200,220 250,240 300,180 C350,120 400,200 450,220 C500,240 550,160 600,160" 
-                      stroke="#9747FF" 
-                      strokeWidth="2" 
-                      fill="none"
-                      strokeDasharray="450"
-                      strokeDashoffset="450"
-                      animate={{ strokeDashoffset: 0 }}
-                      transition={{ duration: 2, delay: 2.4 }}
-                    />
-                    <motion.path 
-                      d="M100,150 C150,180 200,160 250,180 C300,200 350,160 400,200 C450,240 500,220 560,280" 
-                      stroke="#32C8CD" 
-                      strokeWidth="2" 
-                      fill="none"
-                      strokeDasharray="400"
-                      strokeDashoffset="400"
-                      animate={{ strokeDashoffset: 0 }}
-                      transition={{ duration: 1.8, delay: 2.6 }}
-                    />
-                  </svg>
-                  
-                  <div className="absolute top-0 left-0 p-4">
-                    <h3 className="text-sm font-medium text-gray-700">Live Fleet Tracking</h3>
-                  </div>
-                  
-                  <div className="absolute bottom-0 right-0 p-3 flex items-center gap-3">
-                    <div className="flex items-center">
-                      <div className="w-3 h-3 rounded-full bg-[#683cec] mr-1"></div>
-                      <span className="text-xs text-gray-600">Route A</span>
-                    </div>
-                    <div className="flex items-center">
-                      <div className="w-3 h-3 rounded-full bg-[#9747FF] mr-1"></div>
-                      <span className="text-xs text-gray-600">Route B</span>
-                    </div>
-                    <div className="flex items-center">
-                      <div className="w-3 h-3 rounded-full bg-[#32C8CD] mr-1"></div>
-                      <span className="text-xs text-gray-600">Route C</span>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-              
-              <motion.div 
-                className="grid grid-cols-2 gap-6"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 2.1, duration: 0.5 }}
-              >
-                <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-medium text-gray-500">Fuel Efficiency</h3>
-                    <div className="w-4 h-4 rounded-full bg-[#683cec]"></div>
-                  </div>
-                  <div className="relative h-12 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="absolute left-0 top-0 bottom-0 bg-[#683cec] rounded-full" style={{ width: '72%' }}></div>
-                    <div className="absolute inset-0 flex items-center justify-end px-3">
-                      <span className="text-xs font-semibold text-gray-700">72%</span>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-medium text-gray-500">Maintenance Status</h3>
-                    <div className="w-4 h-4 rounded-full bg-green-500"></div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm text-gray-500">Next service in</div>
-                    <div className="text-lg font-bold text-green-600">3 days</div>
-                  </div>
-                </div>
-              </motion.div>
+            <div className="text-right">
+              <p className="oc-num text-[15px] font-medium">17:05</p>
+              <p className="text-[13px] font-medium text-amber-400">42 min late</p>
             </div>
           </div>
         </div>
 
-        {/* Floating light effects */}
-        <motion.div 
-          className="absolute -top-10 -right-10 w-32 h-32 bg-[#683cec]/20 rounded-full blur-3xl"
-          animate={{ 
-            y: [0, -15, 0],
-            opacity: [0.3, 0.5, 0.3]
-          }}
-          transition={{ 
-            repeat: Infinity, 
-            duration: 5,
-            ease: "easeInOut" 
-          }}
-        />
-        <motion.div 
-          className="absolute -bottom-10 -left-10 w-40 h-40 bg-[#683cec]/20 rounded-full blur-3xl"
-          animate={{ 
-            y: [0, 15, 0],
-            opacity: [0.2, 0.4, 0.2]
-          }}
-          transition={{ 
-            repeat: Infinity, 
-            duration: 7,
-            ease: "easeInOut" 
-          }}
-        />
-        <motion.div 
-          className="absolute top-1/3 -left-20 w-20 h-20 bg-[#32C8CD]/20 rounded-full blur-2xl"
-          animate={{ 
-            x: [0, 10, 0],
-            opacity: [0.2, 0.4, 0.2]
-          }}
-          transition={{ 
-            repeat: Infinity, 
-            duration: 4,
-            ease: "easeInOut" 
-          }}
-        />
-      </motion.div>
-    </div>
+        {/* Live panel */}
+        <div className="oc-glass-dark absolute right-8 top-[112px] hidden w-[372px] overflow-hidden rounded-[22px] ring-1 ring-white/10 shadow-[0_30px_80px_-20px_rgba(0,0,0,.6)] lg:block">
+          <div className="flex items-center justify-between px-5 pb-3 pt-4">
+            <span className="text-[13px] font-medium text-white/60">Right now</span>
+            <span className="oc-num text-[13px] font-medium text-white/60">24 trucks on the road</span>
+          </div>
+          <div className="mx-3 rounded-2xl bg-white/[.06] p-4 ring-1 ring-white/[.08]">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-violet text-white">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 19c4-1 4-7 8-7s4 6 8 7M12 12V4M9 7l3-3 3 3" />
+                </svg>
+              </span>
+              <div>
+                <p className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">Send TTN-23 through Chefchaouen</p>
+                <p className="mt-1 text-[13.5px] leading-[1.45] text-white/60">
+                  It is stuck in a checkpoint queue on the coast road. Going inland saves 26 minutes and still makes the 18:00 drop.
+                </p>
+              </div>
+            </div>
+            <div className="mt-3.5 flex gap-2 pl-10">
+              <button className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold text-ink-900">Apply route</button>
+              <button className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-white/70 ring-1 ring-white/15">Not now</button>
+            </div>
+          </div>
+          <ul className="mt-1 divide-y divide-white/[.07] px-5 pb-2">
+            {rows.map((r) => (
+              <li key={r.id} className="flex items-center justify-between py-3">
+                <div>
+                  <p className="oc-num text-[14px] font-semibold tracking-[-0.01em]">{r.id}</p>
+                  <p className="text-[12.5px] text-white/50">
+                    {r.from} to {r.to}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="oc-num text-[14px] font-medium">{r.eta}</p>
+                  <p className={`text-[12.5px] font-medium ${r.tone === 'late' ? 'text-amber-400' : 'text-lagoon-400'}`}>{r.state}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
   );
-};
-
-export default HeroSection; 
+}

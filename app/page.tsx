@@ -19,7 +19,7 @@ export default function Home() {
   return (
     <>
       <SmoothScroller>
-        <Header />
+        <Header tone="dark" />
         
         {/* Hero Section with scroll attributes */}
         <section data-scroll-section>

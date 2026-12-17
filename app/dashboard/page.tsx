@@ -1,409 +1,283 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
+import { Icon } from '../../components/layout/Sidebar';
+import CorridorMap, { FRAME } from '../../components/brand/CorridorMap';
 
-// Dynamically import the MoroccoMap component with no SSR
-const MoroccoMap = dynamic(
-  () => import('../../components/map/MoroccoMap'),
-  { ssr: false }
-);
+const TRUCKS = [
+  { id: 'TNG-45', lane: 'med-tng', dur: 16 },
+  { id: 'TNG-51', lane: 'med-tng', dur: 16, begin: -9 },
+  { id: 'TTN-23', lane: 'tet-alh', dur: 30, begin: -12, tone: 'amber' as const },
+  { id: 'CHF-08', lane: 'chf-alh', dur: 26, begin: -6 },
+  { id: 'MED-31', lane: 'med-tet', dur: 14, begin: -3 },
+  { id: 'LAR-12', lane: 'tng-lar', dur: 18, begin: -7 },
+  { id: 'TET-02', lane: 'tet-chf', dur: 12, begin: -4 },
+];
+
+const STATS = [
+  { label: 'On time today', value: '92%', note: '3 points better', tone: 'text-lagoon' },
+  { label: 'Trucks on the road', value: '24', note: 'Of 42 trucks', tone: 'text-ink-400' },
+  { label: 'Average transit', value: '12.4 h', note: 'Port to last drop', tone: 'text-ink-400' },
+  { label: 'Cost per km', value: '12.7 MAD', note: 'Fuel, tolls, driver', tone: 'text-ink-400' },
+];
+
+const ASKS = [
+  {
+    id: 'TTN-23',
+    tone: 'amber',
+    title: 'TTN-23 is held at a checkpoint',
+    body: 'Tétouan to Al Hoceima, now 42 minutes late for the 17:05 drop.',
+    action: 'Notify client',
+    time: '42 min ago',
+  },
+  {
+    id: 'TNG-45',
+    tone: 'violet',
+    title: 'Shorter route for TNG-45',
+    body: 'Through the port ring road. Saves 18.7 km and about 14 minutes.',
+    action: 'Apply route',
+    time: '10 min ago',
+  },
+  {
+    id: 'CHF',
+    tone: 'lagoon',
+    title: 'Chefchaouen depot is at 91%',
+    body: 'Move 40 pallets to Tétouan before tomorrow’s inbound.',
+    action: 'Plan transfer',
+    time: '1 h ago',
+  },
+];
+
+const LANES = [
+  { from: 'Tanger Med', to: 'Tangier', trucks: 6, onTime: 97, next: '14:20', tone: '#7B5CFF' },
+  { from: 'Tanger Med', to: 'Tétouan', trucks: 5, onTime: 94, next: '14:45', tone: '#2EC4C6' },
+  { from: 'Tangier', to: 'Larache', trucks: 4, onTime: 95, next: '15:30', tone: '#7B5CFF' },
+  { from: 'Tétouan', to: 'Chefchaouen', trucks: 2, onTime: 100, next: '16:10', tone: '#2EC4C6' },
+  { from: 'Tétouan', to: 'Al Hoceima', trucks: 4, onTime: 78, next: '17:05', late: '42 min late', tone: '#F0A23B' },
+  { from: 'Chefchaouen', to: 'Al Hoceima', trucks: 3, onTime: 91, next: '18:40', tone: '#7B5CFF' },
+];
+
+const ACTIVITY = [
+  { time: '13:58', text: 'MED-31 left Tanger Med with 18 pallets for Tétouan' },
+  { time: '13:41', text: 'Atlas Packaging confirmed Thursday’s order' },
+  { time: '13:20', text: 'LAR-12 delivered to Larache, 6 minutes early' },
+  { time: '12:55', text: 'Route plan for tomorrow sent to 14 drivers' },
+];
+
+const dot: Record<string, string> = { amber: 'bg-amber-400', violet: 'bg-violet', lagoon: 'bg-lagoon-400' };
+const btn: Record<string, string> = {
+  amber: 'bg-ink text-white hover:bg-ink-600',
+  violet: 'bg-violet text-white hover:bg-violet-600',
+  lagoon: 'bg-white text-ink shadow-[0_0_0_1px_rgba(23,20,43,.12)] hover:bg-page',
+};
+
+function Segmented() {
+  const opts = ['Today', '7 days', '30 days'];
+  const [v, setV] = useState('Today');
+  return (
+    <div role="tablist" aria-label="Period" className="flex rounded-[10px] bg-ink/[0.055] p-0.5">
+      {opts.map((o) => (
+        <button
+          key={o}
+          role="tab"
+          aria-selected={v === o}
+          onClick={() => setV(o)}
+          className={`h-8 rounded-[8px] px-3.5 text-[13px] font-medium transition ${
+            v === o ? 'bg-white text-ink shadow-[0_1px_2px_rgba(23,20,43,.1)]' : 'text-ink-600 hover:text-ink'
+          }`}
+        >
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function Dashboard() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [isMounted, setIsMounted] = useState(false);
-  const [currentTime, setCurrentTime] = useState(new Date());
-  const [unreadNotifications, setUnreadNotifications] = useState(4);
-  const [showNotifications, setShowNotifications] = useState(false);
-  
-  // Notifications data
-  const notifications = [
-    {
-      id: 1,
-      title: "Route optimized",
-      description: "AI optimized route TNG-45 saving 18.7 km",
-      time: "10 min ago",
-      type: "success",
-      read: false
-    },
-    {
-      id: 2,
-      title: "Delivery delayed",
-      description: "Vehicle TTN-23 delayed at checkpoint",
-      time: "42 min ago",
-      type: "warning",
-      read: false
-    },
-    {
-      id: 3,
-      title: "Carbon reduction",
-      description: "Fleet has reduced carbon by 5.2% this week",
-      time: "1 hour ago",
-      type: "info",
-      read: false
-    },
-    {
-      id: 4,
-      title: "System update",
-      description: "New optimization algorithms deployed",
-      time: "2 hours ago",
-      type: "info",
-      read: false
-    },
-    {
-      id: 5,
-      title: "Fuel efficiency improved",
-      description: "AI tuning increased efficiency by 3.1%",
-      time: "Yesterday",
-      type: "success",
-      read: true
-    }
-  ];
-  
-  useEffect(() => {
-    // Mark component as mounted
-    setIsMounted(true);
-    
-    // Simulate loading dashboard data
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1500);
-    
-    // Update time every second - only in client
-    let timeInterval: NodeJS.Timeout | null = null;
-    if (typeof window !== 'undefined') {
-      timeInterval = setInterval(() => {
-        setCurrentTime(new Date());
-      }, 1000);
-    }
-    
-    return () => {
-      clearTimeout(timer);
-      if (timeInterval) {
-        clearInterval(timeInterval);
-      }
-      setIsMounted(false);
-    };
-  }, []);
-  
-  const formatTimeDisplay = (date: Date) => {
-    return date.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true
-    });
-  };
-  
-  const formatDateDisplay = (date: Date) => {
-    return date.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
-  
-  // Show loading state while initializing
-  if (!isMounted || isLoading) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-white">
-        <div className="flex flex-col items-center">
-          <div className="w-16 h-16 mb-4 relative">
-            <div className="absolute inset-0 rounded-full border-t-4 border-[#683cec] animate-spin"></div>
-            <div className="absolute inset-2 rounded-full bg-gradient-to-r from-[#32C8CD] to-[#683cec] opacity-30"></div>
-          </div>
-          <p className="text-[#556068] font-medium">Loading dashboard...</p>
-        </div>
-      </div>
-    );
-  }
-  
+  const [done, setDone] = useState<string[]>([]);
+  const vb = `${FRAME.x + 60} ${FRAME.y - 10} 1600 1220`;
+  const vbPhone = '780 360 1480 1170';
+
   return (
     <AppLayout>
-      <div>
-        <div className="mb-8 flex justify-between items-end">
-          <div>
-            <h1 className="text-2xl font-display text-[#111827]">
-              Tanger-Tetouan-Al Hoceima Dashboard
-            </h1>
-            <p className="text-[#556068]">Real-time logistics overview for the northern region</p>
-          </div>
-          
-          <div className="hidden lg:flex items-center space-x-3">
-            <select className="bg-white border border-gray-200 rounded-lg py-2 px-3 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#683cec] focus:border-transparent">
-              <option>Last 24 hours</option>
-              <option>Last 7 days</option>
-              <option>Last 30 days</option>
-              <option>Custom range</option>
-            </select>
-            <button className="bg-white border border-gray-200 text-[#111827] rounded-lg py-2 px-3 flex items-center text-sm hover:bg-gray-50">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              Export Report
-            </button>
-          </div>
+      {/* Header */}
+      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="text-[13px] font-medium text-ink-400">Tuesday, 17 December, updated 14:05</p>
+          <h1 className="mt-1 font-tight text-[32px] font-semibold leading-tight tracking-[-0.03em] md:text-[30px]">
+            Northern corridor
+          </h1>
         </div>
-        
-        {/* Stats cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {/* Supply Chain Efficiency */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium text-[#556068]">Supply Chain Efficiency</h3>
-              <div className="p-2 rounded-lg bg-green-100">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clipRule="evenodd" />
-                </svg>
-              </div>
-            </div>
-            <div className="text-3xl font-bold text-[#291859]">75%</div>
-            <div className="mt-3 h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-              <div className="h-full bg-green-500 rounded-full w-[75%]"></div>
-            </div>
-            <div className="mt-2 flex items-center text-sm">
-              <span className="text-green-500 flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clipRule="evenodd" />
-                </svg>
-                <span>+5.2%</span>
-              </span>
-              <span className="text-[#556068] ml-2">from last week</span>
-            </div>
-          </div>
-          
-          {/* Carbon Emissions */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium text-[#556068]">Carbon Emissions</h3>
-              <div className="p-2 rounded-lg bg-yellow-100">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-yellow-600" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z" clipRule="evenodd" />
-                </svg>
-              </div>
-            </div>
-            <div className="text-3xl font-bold text-[#291859]">32.4</div>
-            <div className="text-sm text-[#556068]">tons/day</div>
-            <div className="mt-3 flex items-center text-sm">
-              <span className="text-yellow-500 flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z" clipRule="evenodd" />
-                </svg>
-                <span>-0.8%</span>
-              </span>
-              <span className="text-[#556068] ml-2">need 3.4% reduction to meet target</span>
-            </div>
-          </div>
-          
-          {/* Average Delivery Time */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium text-[#556068]">Avg. Delivery Time</h3>
-              <div className="p-2 rounded-lg bg-purple-100">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-[#683cec]" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                </svg>
-              </div>
-            </div>
-            <div className="text-3xl font-bold text-[#291859]">14.2</div>
-            <div className="text-sm text-[#556068]">hours</div>
-            <div className="mt-3 flex items-center text-sm">
-              <span className="text-green-500 flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clipRule="evenodd" />
-                </svg>
-                <span>-3.1%</span>
-              </span>
-              <span className="text-[#556068] ml-2">from last month</span>
-            </div>
-          </div>
-          
-          {/* Cost Metrics */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium text-[#556068]">Cost Metrics</h3>
-              <div className="p-2 rounded-lg bg-blue-100">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
-                  <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clipRule="evenodd" />
-                </svg>
-              </div>
-            </div>
-            <div className="text-3xl font-bold text-[#291859]">12.7</div>
-            <div className="text-sm text-[#556068]">MAD/km</div>
-            <div className="mt-3 flex items-center text-sm">
-              <span className="text-green-500 flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clipRule="evenodd" />
-                </svg>
-                <span>-8.4%</span>
-              </span>
-              <span className="text-[#556068] ml-2">under budget</span>
-            </div>
-          </div>
+        <div className="hidden items-center gap-2.5 md:flex">
+          <Segmented />
+          <button className="flex h-9 items-center gap-2 rounded-[10px] bg-white px-3.5 text-[13px] font-medium shadow-[0_0_0_1px_rgba(23,20,43,.1),0_1px_2px_rgba(23,20,43,.05)] hover:bg-page">
+            <Icon name="doc" className="h-4 w-4 text-ink-400" />
+            Export report
+          </button>
         </div>
-        
-        {/* Map Overview and Activity Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          {/* Map visualization */}
-          <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-6 relative overflow-hidden">
-            <div className="mb-4 flex justify-between items-center">
-              <div>
-                <h2 className="text-xl font-display text-[#111827]">Fleet Activity</h2>
-                <p className="text-[#556068] text-sm">Tanger-Tetouan-Al Hoceima region</p>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="flex items-center">
-                  <div className="h-3 w-3 rounded-full bg-[#683cec] mr-1"></div>
-                  <span className="text-xs text-[#556068]">Active</span>
-                </div>
-                <div className="flex items-center">
-                  <div className="h-3 w-3 rounded-full bg-[#32C8CD] mr-1"></div>
-                  <span className="text-xs text-[#556068]">En Route</span>
-                </div>
-                <div className="flex items-center">
-                  <div className="h-3 w-3 rounded-full bg-red-500 mr-1"></div>
-                  <span className="text-xs text-[#556068]">Delayed</span>
-                </div>
-              </div>
-            </div>
-            
-            {/* Interactive Map - now in a container with proper z-index */}
-            <div className="h-[450px] rounded-lg border border-gray-200 relative overflow-hidden z-0">
-              <MoroccoMap height="450px" />
-            </div>
-            
-            {/* Decorative elements */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-[#32C8CD]/5 to-[#683cec]/5 rounded-full -mt-32 -mr-32"></div>
-            <div className="absolute bottom-0 left-0 w-40 h-40 bg-gradient-to-tr from-[#9747FF]/5 to-[#683cec]/5 rounded-full -mb-20 -ml-20"></div>
+      </header>
+
+      {/* Stat strip */}
+      <section
+        aria-label="Today in numbers"
+        className="-mx-4 mt-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 md:hidden"
+      >
+        {STATS.map((s) => (
+          <div
+            key={s.label}
+            className="min-w-[164px] snap-start rounded-[14px] bg-white px-4 py-3 shadow-[0_0_0_1px_rgba(23,20,43,.06)]"
+          >
+            <p className="text-[13px] font-medium text-ink-400">{s.label}</p>
+            <p className="oc-num mt-1 font-tight text-[22px] font-semibold tracking-[-0.02em]">{s.value}</p>
+            <p className={`mt-0.5 text-[12.5px] ${s.tone}`}>{s.note}</p>
           </div>
-          
-          {/* Activity Feed */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 relative overflow-hidden">
-            <div className="mb-4 flex justify-between items-center">
-              <h2 className="text-xl font-display text-[#111827]">Activity Log</h2>
-              <span className="text-xs py-1 px-2 bg-[#683cec]/10 text-[#683cec] rounded-full">
-                12 new activities
+        ))}
+      </section>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_368px]">
+        {/* Map */}
+        <section className="relative overflow-hidden rounded-[22px] bg-[#E9EDF4] shadow-[0_0_0_1px_rgba(23,20,43,.07),0_10px_30px_-14px_rgba(23,20,43,.18)]">
+          <div className="relative h-[300px] md:h-[560px]">
+            <CorridorMap variant="day" trucks={TRUCKS} viewBox={vb} k={1.6} className="hidden h-full w-full md:block" />
+            <CorridorMap variant="day" trucks={TRUCKS} viewBox={vbPhone} k={2.4} towns={false} className="h-full w-full md:hidden" />
+          </div>
+
+          <div className="absolute left-3 top-3 flex items-center gap-2 md:left-4 md:top-4">
+            <span className="flex items-center gap-2 rounded-full bg-white/90 py-1.5 pl-2.5 pr-3 text-[12.5px] font-medium shadow-[0_0_0_1px_rgba(23,20,43,.06),0_2px_8px_rgba(23,20,43,.08)] backdrop-blur">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lagoon-400 opacity-60" />
+                <span className="relative h-2 w-2 rounded-full bg-lagoon" />
               </span>
-            </div>
-            
-            <div className="space-y-5 overflow-y-auto max-h-[350px] pr-2">
-              {/* Activity items */}
-              <div className="relative pl-6 before:absolute before:left-0 before:top-2 before:h-2 before:w-2 before:rounded-full before:bg-green-500">
-                <div className="flex justify-between items-start mb-1">
-                  <span className="text-sm font-medium text-[#111827]">Route optimized</span>
-                  <span className="text-xs text-[#556068]">4 min ago</span>
-                </div>
-                <p className="text-xs text-[#556068]">
-                  AI optimized route for vehicle TNG-45 saving 12.3 km and reducing carbon emissions by 4.8kg.
-                </p>
-              </div>
-              
-              <div className="relative pl-6 before:absolute before:left-0 before:top-2 before:h-2 before:w-2 before:rounded-full before:bg-blue-500">
-                <div className="flex justify-between items-start mb-1">
-                  <span className="text-sm font-medium text-[#111827]">Delivery completed</span>
-                  <span className="text-xs text-[#556068]">23 min ago</span>
-                </div>
-                <p className="text-xs text-[#556068]">
-                  Vehicle TTN-23 completed delivery to distribution center Tetouan-4 ahead of schedule.
-                </p>
-              </div>
-              
-              <div className="relative pl-6 before:absolute before:left-0 before:top-2 before:h-2 before:w-2 before:rounded-full before:bg-yellow-500">
-                <div className="flex justify-between items-start mb-1">
-                  <span className="text-sm font-medium text-[#111827]">Maintenance alert</span>
-                  <span className="text-xs text-[#556068]">58 min ago</span>
-                </div>
-                <p className="text-xs text-[#556068]">
-                  Predictive maintenance scheduled for AH-105 based on engine diagnostic data.
-                </p>
-              </div>
-              
-              <div className="relative pl-6 before:absolute before:left-0 before:top-2 before:h-2 before:w-2 before:rounded-full before:bg-red-500">
-                <div className="flex justify-between items-start mb-1">
-                  <span className="text-sm font-medium text-[#111827]">Delay detected</span>
-                  <span className="text-xs text-[#556068]">1 hr ago</span>
-                </div>
-                <p className="text-xs text-[#556068]">
-                  Vehicle AH-78 delayed at checkpoint. AI calculating alternate routes to minimize impact.
-                </p>
-              </div>
-              
-              <div className="relative pl-6 before:absolute before:left-0 before:top-2 before:h-2 before:w-2 before:rounded-full before:bg-purple-500">
-                <div className="flex justify-between items-start mb-1">
-                  <span className="text-sm font-medium text-[#111827]">New shipment</span>
-                  <span className="text-xs text-[#556068]">2 hrs ago</span>
-                </div>
-                <p className="text-xs text-[#556068]">
-                  Added 12 new packages to TTN-09's route. Recalculating optimal delivery sequence.
-                </p>
-              </div>
-            </div>
-            
-            <div className="mt-4 flex justify-center">
-              <button className="text-xs text-[#683cec] hover:text-[#5429e0] font-medium">
-                View all activity
-              </button>
-            </div>
-            
-            {/* Decorative accent */}
-            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-[#32C8CD]/5 to-[#683cec]/5 rounded-full -mt-20 -mr-20"></div>
+              Live, 24 trucks on the road
+            </span>
           </div>
-        </div>
-        
-        {/* Upcoming Deliveries section */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 relative overflow-hidden mb-8">
-          <div className="mb-4">
-            <h2 className="text-xl font-display text-[#111827]">Upcoming Deliveries</h2>
-            <p className="text-[#556068] text-sm">Next 24 hours forecast</p>
+          <div className="absolute right-4 top-4 hidden flex-col gap-1.5 rounded-[12px] bg-white/90 px-3 py-2.5 text-[12.5px] text-ink-600 shadow-[0_0_0_1px_rgba(23,20,43,.06),0_2px_8px_rgba(23,20,43,.08)] backdrop-blur md:flex">
+            <span className="flex items-center gap-2"><i className="h-[3px] w-4 rounded bg-[#7B5CFF]" />Main lanes</span>
+            <span className="flex items-center gap-2"><i className="h-[3px] w-4 rounded bg-[#2EC4C6]" />Short haul</span>
+            <span className="flex items-center gap-2"><i className="h-[3px] w-4 rounded bg-[#F0A23B]" />Running late</span>
           </div>
-          
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead>
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Vehicle ID</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Destination</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">ETA</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Cargo</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                <tr>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-[#111827]">TNG-45</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Tangier Med Port</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">14:30</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">On time</span>
+
+          {/* Stats floating on the map */}
+          <dl className="absolute inset-x-4 bottom-4 hidden grid-cols-4 rounded-[16px] bg-white/[0.92] shadow-[0_0_0_1px_rgba(23,20,43,.06),0_12px_32px_-12px_rgba(23,20,43,.25)] backdrop-blur-xl md:grid">
+            {STATS.map((st, i) => (
+              <div key={st.label} className={`px-4 py-3 ${i ? 'border-l border-ink/[0.07]' : ''}`}>
+                <dt className="text-[12.5px] font-medium text-ink-400">{st.label}</dt>
+                <dd className="oc-num mt-0.5 whitespace-nowrap font-tight text-[24px] font-semibold tracking-[-0.02em]">{st.value}</dd>
+                <dd className={`text-[12.5px] ${st.tone}`}>{st.note}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Needs you */}
+        <section className="xl:row-span-2">
+          <div className="flex items-baseline justify-between px-1">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Needs you</h2>
+            <span className="text-[13px] text-ink-400">{ASKS.length - done.length} open</span>
+          </div>
+          <ul className="mt-2.5 overflow-hidden rounded-[18px] bg-white shadow-[0_0_0_1px_rgba(23,20,43,.06)]">
+            {ASKS.map((a, i) => {
+              const isDone = done.includes(a.id);
+              return (
+                <li key={a.id} className={`px-4 py-4 ${i ? 'border-t border-ink/[0.06]' : ''}`}>
+                  <div className="flex gap-3">
+                    <span className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${dot[a.tone]}`} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-[14.5px] font-semibold leading-snug">{a.title}</p>
+                        <span className="shrink-0 text-[12px] text-ink-400">{a.time}</span>
+                      </div>
+                      <p className="mt-0.5 text-[13.5px] leading-snug text-ink-600">{a.body}</p>
+                      <div className="mt-3 flex gap-2">
+                        {isDone ? (
+                          <span className="flex h-8 items-center gap-1.5 text-[13px] font-medium text-lagoon">
+                            <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                            Done
+                          </span>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => setDone((d) => [...d, a.id])}
+                              className={`h-8 rounded-[9px] px-3 text-[13px] font-semibold transition ${btn[a.tone]}`}
+                            >
+                              {a.action}
+                            </button>
+                            <button className="h-8 rounded-[9px] px-3 text-[13px] font-medium text-ink-600 hover:bg-ink/[0.05]">
+                              Details
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <h2 className="mt-6 px-1 text-[17px] font-semibold tracking-[-0.01em]">Today</h2>
+          <ol className="mt-2.5 rounded-[18px] bg-white px-4 py-1 shadow-[0_0_0_1px_rgba(23,20,43,.06)]">
+            {ACTIVITY.map((e, i) => (
+              <li key={e.time} className={`flex gap-3 py-3 ${i ? 'border-t border-ink/[0.06]' : ''}`}>
+                <span className="oc-num w-11 shrink-0 text-[13px] font-medium text-ink-400">{e.time}</span>
+                <span className="text-[13.5px] leading-snug text-ink-600">{e.text}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Lanes */}
+        <section className="overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(23,20,43,.06)]">
+          <div className="flex items-baseline justify-between px-5 pb-2 pt-4">
+            <h2 className="text-[15px] font-semibold">Lanes</h2>
+            <a href="/route-optimization" className="text-[13px] font-medium text-violet hover:underline">Plan routes</a>
+          </div>
+          <table className="w-full text-left text-[13.5px]">
+            <thead className="hidden text-[12.5px] text-ink-400 md:table-header-group">
+              <tr className="border-y border-ink/[0.06] bg-page/60">
+                <th className="px-5 py-2 font-medium">Lane</th>
+                <th className="px-3 py-2 font-medium">Trucks</th>
+                <th className="px-3 py-2 font-medium">On time, last 30 days</th>
+                <th className="px-5 py-2 text-right font-medium">Next arrival</th>
+              </tr>
+            </thead>
+            <tbody>
+              {LANES.map((l) => (
+                <tr key={l.from + l.to} className="border-t border-ink/[0.06] first:border-t-0 md:first:border-t">
+                  <td className="px-5 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <i className="h-6 w-[3px] rounded-full" style={{ background: l.tone }} />
+                      <div>
+                        <p className="font-medium">{l.from} to {l.to}</p>
+                        <p className="text-[12.5px] text-ink-400 md:hidden">
+                          {l.trucks} trucks, {l.onTime}% on time
+                        </p>
+                      </div>
+                    </div>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Electronics</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-[#111827]">TTN-23</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Tetouan Distribution Center</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">16:15</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Slight delay</span>
+                  <td className="oc-num hidden px-3 py-3 text-ink-600 md:table-cell">{l.trucks}</td>
+                  <td className="hidden px-3 py-3 md:table-cell">
+                    <div className="flex items-center gap-3">
+                      <div className="h-1.5 w-32 overflow-hidden rounded-full bg-ink/[0.07]">
+                        <div
+                          className={`h-full rounded-full ${l.onTime < 85 ? 'bg-amber-400' : 'bg-lagoon-400'}`}
+                          style={{ width: `${l.onTime}%` }}
+                        />
+                      </div>
+                      <span className="oc-num w-10 text-ink-600">{l.onTime}%</span>
+                    </div>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Textiles</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-[#111827]">AH-78</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Al Hoceima Hub</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">18:45</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Delayed</span>
+                  <td className="px-5 py-3 text-right">
+                    <p className="oc-num font-medium">{l.next}</p>
+                    {l.late && <p className="text-[12.5px] font-medium text-amber">{l.late}</p>}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Perishables</td>
                 </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+              ))}
+            </tbody>
+          </table>
+        </section>
       </div>
     </AppLayout>
   );
-} 
+}
