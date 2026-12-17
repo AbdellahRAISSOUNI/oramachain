@@ -8,8 +8,8 @@ const TABS: { name: string; href: string; icon: IconName }[] = [
   { name: 'Corridor', href: '/dashboard', icon: 'home' },
   { name: 'Shipments', href: '/shipment-tracking', icon: 'box' },
   { name: 'Routes', href: '/route-optimization', icon: 'route' },
-  { name: 'Network', href: '/supply-chain', icon: 'network' },
-  { name: 'More', href: '/supplier-recommendations', icon: 'more' },
+  { name: 'Depots', href: '/supply-chain', icon: 'network' },
+  { name: 'Suppliers', href: '/suppliers', icon: 'supplier' },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

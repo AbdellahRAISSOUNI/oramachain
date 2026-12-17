@@ -1,201 +1,204 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
-import OptimizationCenter from '../../components/optimization/OptimizationCenter';
-import RouteComparison from '../../components/optimization/RouteComparison';
+import { Icon, Avatar } from '../../components/layout/Sidebar';
+import CorridorMap, { road } from '../../components/brand/CorridorMap';
 
-export default function RouteOptimizationPage() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [isOptimized, setIsOptimized] = useState(false);
-  
-  useEffect(() => {
-    // Simulate loading data
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
-    
-    return () => {
-      clearTimeout(timer);
-    };
-  }, []);
+/*
+  Route planner: one trip, the real ways to drive it, and what each costs.
+  Distances are road distances for a loaded truck on the named roads.
+*/
 
-  // Listen for the optimization completed event - client-side only
-  useEffect(() => {
-    // Check if window is defined (client-side only)
-    if (typeof window !== 'undefined') {
-      const handleOptimizationCompleted = () => {
-        setIsOptimized(true);
-      };
+const OPTIONS = [
+  {
+    id: 'inland',
+    name: 'Through Chefchaouen',
+    roads: 'N16 to Tétouan, then N2 over the Rif',
+    d: road('med-tet', 'tet-chf', 'chf-alh'),
+    tone: 'lagoon' as const,
+    km: 334,
+    time: '5 h 52',
+    arrive: '11:52',
+    fuel: 1540,
+    note: 'One long climb after Bab Taza. No checkpoint holds this week.',
+    best: true,
+  },
+  {
+    id: 'coast',
+    name: 'Along the coast',
+    roads: 'N16 to Tétouan, then the coast road',
+    d: road('med-tet', 'tet-alh'),
+    tone: 'amber' as const,
+    km: 326,
+    time: '6 h 31',
+    arrive: '12:31',
+    fuel: 1610,
+    note: 'Narrow after Jebha. Oued Laou held trucks twice this week.',
+    best: false,
+  },
+];
 
-      window.addEventListener('optimization-completed', handleOptimizationCompleted);
-      
-      return () => {
-        window.removeEventListener('optimization-completed', handleOptimizationCompleted);
-      };
-    }
-  }, []);
-  
-  if (isLoading) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-white">
-        <div className="flex flex-col items-center">
-          <div className="w-16 h-16 mb-4 relative">
-            <div className="absolute inset-0 rounded-full border-t-4 border-[#683cec] animate-spin"></div>
-            <div className="absolute inset-2 rounded-full bg-gradient-to-r from-[#32C8CD] to-[#683cec] opacity-30"></div>
-          </div>
-          <p className="text-[#556068] font-medium">Loading optimization tools...</p>
-        </div>
+const STOPS = {
+  inland: [
+    { place: 'Tanger Med, gate 3', time: '06:00', what: 'Load 18 pallets' },
+    { place: 'Tétouan depot', time: '07:10', what: 'Drop 4 pallets' },
+    { place: 'Chefchaouen', time: '08:35', what: 'Driver break, 30 min' },
+    { place: 'Maroc Agrumes, Al Hoceima', time: '11:52', what: 'Deliver 14 pallets' },
+  ],
+  coast: [
+    { place: 'Tanger Med, gate 3', time: '06:00', what: 'Load 18 pallets' },
+    { place: 'Tétouan depot', time: '07:10', what: 'Drop 4 pallets' },
+    { place: 'Jebha', time: '09:20', what: 'Driver break, 30 min' },
+    { place: 'Maroc Agrumes, Al Hoceima', time: '12:31', what: 'Deliver 14 pallets' },
+  ],
+};
+
+function Field({ label, value, icon }: { label: string; value: string; icon?: 'truck' }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      {icon && <Icon name={icon} className="h-[18px] w-[18px] shrink-0 text-ink-400" />}
+      <div className="min-w-0">
+        <p className="text-[12.5px] text-ink-400">{label}</p>
+        <p className="truncate text-[14px] font-medium">{value}</p>
       </div>
-    );
-  }
-  
+    </div>
+  );
+}
+
+export default function Routes() {
+  const [sel, setSel] = useState<'inland' | 'coast'>('inland');
+  const pick = OPTIONS.find((o) => o.id === sel)!;
+  // Draw the chosen route last so it sits on top
+  const lanes = OPTIONS.filter((o) => o.id !== sel).concat(pick).map((o) => ({ id: o.id, d: o.d, tone: o.tone }));
+  const late = sel === 'coast';
+
   return (
     <AppLayout>
-      <div>
-        <div className="mb-6">
-          <h1 className="text-2xl font-display text-[#111827]">
-            AI Route Optimization
-          </h1>
-          <p className="text-[#556068]">Optimize your supply chain routes for cost, time, emissions, and reliability</p>
+      <header className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="order-last ml-auto md:hidden"><Avatar size={34} /></span>
+          <h1 className="font-tight text-[28px] font-semibold tracking-[-0.03em] md:text-[22px]">Plan a route</h1>
         </div>
-        
-        <div className="mb-6 grid grid-cols-1 xl:grid-cols-3 gap-6">
-          {/* Overview card - summary of the network */}
-          <div className="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-xl font-display text-[#111827] mb-4">Network Overview</h2>
-            
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <div className="bg-gray-50 rounded-lg p-3">
-                <div className="text-sm text-[#556068]">Active Routes</div>
-                <div className="text-2xl font-medium text-[#111827]">24</div>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-3">
-                <div className="text-sm text-[#556068]">Total Distance</div>
-                <div className="text-2xl font-medium text-[#111827]">1,450 km</div>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-3">
-                <div className="text-sm text-[#556068]">Vehicle Fleet</div>
-                <div className="text-2xl font-medium text-[#111827]">42</div>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-3">
-                <div className="text-sm text-[#556068]">Warehouses</div>
-                <div className="text-2xl font-medium text-[#111827]">8</div>
-              </div>
+        <button className="hidden h-8 items-center gap-2 rounded-[9px] border border-ink/[0.1] bg-white px-3 text-[13px] font-medium hover:bg-page md:flex">
+          <Icon name="plus" className="h-4 w-4 text-ink-400" />
+          New trip
+        </button>
+      </header>
+
+      <div className="mt-4 grid gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
+        {/* Map and plan */}
+        <div className="space-y-5 lg:order-2">
+          <section className="relative -mx-4 overflow-hidden bg-[#E9EDF4] md:mx-0 md:rounded-[16px] md:shadow-[0_0_0_1px_rgba(23,20,43,.08)]">
+            <div className="h-[290px] md:h-[480px]">
+              <CorridorMap variant="day" lanes={lanes} focus={sel} viewBox="1080 480 1110 720" k={1.45} towns={false} className="h-full w-full" />
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-3 rounded-[12px] bg-white/[0.96] px-4 py-3 shadow-[0_0_0_1px_rgba(23,20,43,.07),0_12px_28px_-14px_rgba(23,20,43,.35)] backdrop-blur-xl md:bottom-auto md:left-auto md:right-4 md:top-4 md:w-[280px] md:flex-col md:items-stretch md:gap-3 md:p-4">
               <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Current Efficiency</span>
-                  <span className="text-sm font-medium text-[#111827]">67%</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#683cec] rounded-full w-[67%]"></div>
-                </div>
-                <div className="text-xs text-[#556068] mt-1">
-                  Improvement potential: 33%
-                </div>
+                <p className="text-[12.5px] text-ink-400">Arrives</p>
+                <p className="oc-num font-tight text-[26px] font-semibold leading-tight tracking-[-0.02em]">{pick.arrive}</p>
+                <p className={`text-[12.5px] ${late ? 'font-medium text-amber' : 'text-ink-600'}`}>
+                  {late ? '1 minute after the 12:30 slot' : '38 minutes before the 12:30 slot'}
+                </p>
               </div>
-              
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Carbon Footprint</span>
-                  <span className="text-sm font-medium text-[#111827]">48.5 tons CO₂/week</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 rounded-full w-[72%]"></div>
-                </div>
-                <div className="text-xs text-[#556068] mt-1">
-                  28% below regional average
-                </div>
-              </div>
-              
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Delivery Reliability</span>
-                  <span className="text-sm font-medium text-[#111827]">92%</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-500 rounded-full w-[92%]"></div>
-                </div>
-                <div className="text-xs text-[#556068] mt-1">
-                  Goal: 95% on-time deliveries
-                </div>
-              </div>
+              <button className="h-9 shrink-0 rounded-[9px] bg-violet px-4 text-[13px] font-semibold text-white hover:bg-violet-600">
+                Send to driver
+              </button>
             </div>
-          </div>
-          
-          {/* Current costs card */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-xl font-display text-[#111827] mb-4">Current Costs</h2>
-            
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Fuel</span>
-                  <span className="text-sm font-medium text-[#111827]">312,000 MAD</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-amber-500 rounded-full w-[53%]"></div>
-                </div>
-              </div>
-              
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Maintenance</span>
-                  <span className="text-sm font-medium text-[#111827]">98,000 MAD</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-purple-500 rounded-full w-[17%]"></div>
-                </div>
-              </div>
-              
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Staff</span>
-                  <span className="text-sm font-medium text-[#111827]">145,000 MAD</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-500 rounded-full w-[25%]"></div>
-                </div>
-              </div>
-              
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Tolls & Fees</span>
-                  <span className="text-sm font-medium text-[#111827]">32,000 MAD</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-gray-500 rounded-full w-[5%]"></div>
-                </div>
-              </div>
+          </section>
+
+          <section className="hidden md:block">
+            <div className="flex items-baseline justify-between border-b border-ink/[0.08] pb-2">
+              <h2 className="text-[15px] font-semibold">The day, stop by stop</h2>
+              <span className="text-[13px] text-ink-400">{pick.name}</span>
             </div>
-            
-            <div className="mt-6 pt-6 border-t border-gray-100">
-              <div className="flex justify-between items-end">
+            <ol className="grid grid-cols-4">
+              {STOPS[sel].map((s, i, a) => (
+                <li key={s.place} className="relative pr-4 pt-6">
+                  <span className={`absolute left-0 top-[10px] h-[10px] w-[10px] rounded-full ${i === a.length - 1 ? 'bg-ink' : 'border-2 border-ink/35 bg-page'}`} />
+                  {i < a.length - 1 && <span className="absolute left-[16px] right-3 top-[14.5px] h-px bg-ink/15" />}
+                  <p className="oc-num text-[13px] font-semibold">{s.time}</p>
+                  <p className="mt-0.5 text-[13.5px] font-medium leading-snug">{s.place}</p>
+                  <p className="text-[12.5px] text-ink-400">{s.what}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+
+        {/* Trip and options */}
+        <div className="space-y-5 lg:order-1">
+          <section className="divide-y divide-ink/[0.06] overflow-hidden rounded-[14px] bg-white shadow-[0_0_0_1px_rgba(23,20,43,.07)]">
+            <div className="grid grid-cols-[14px_1fr] gap-x-3 px-4 py-3.5">
+              <span className="mt-[6px] flex flex-col items-center">
+                <i className="h-[9px] w-[9px] rounded-full border-2 border-ink" />
+                <i className="my-1 h-[27px] w-px bg-ink/20" />
+                <i className="h-[9px] w-[9px] rounded-[2px] bg-ink" />
+              </span>
+              <div className="space-y-3">
                 <div>
-                  <div className="text-sm text-[#556068] mb-1">Total Weekly Cost</div>
-                  <div className="text-2xl font-display text-[#111827]">587,000 MAD</div>
+                  <p className="text-[12.5px] text-ink-400">From</p>
+                  <p className="text-[14px] font-medium">Tanger Med, gate 3</p>
                 </div>
-                <div className="text-xs text-orange-600 bg-orange-50 px-2 py-1 rounded-full">
-                  +3.2% vs. last month
+                <div>
+                  <p className="text-[12.5px] text-ink-400">To</p>
+                  <p className="text-[14px] font-medium">Maroc Agrumes, Al Hoceima</p>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-        
-        {/* Route Comparison - shows before and after */}
-        <div className="mb-6">
-          <RouteComparison isOptimized={isOptimized} />
-        </div>
-        
-        {/* Optimization Center - controls and visualizer */}
-        <div>
-          <OptimizationCenter />
+            <div className="grid grid-cols-2 divide-x divide-ink/[0.06]">
+              <Field label="Leaves" value="Tomorrow, 06:00" />
+              <Field label="Load" value="18 pallets, 9.6 t" />
+            </div>
+            <Field label="Truck and driver" value="TTN-31, Youssef Amrani" icon="truck" />
+          </section>
+
+          <section>
+            <h2 className="px-1 text-[15px] font-semibold">Two ways to drive it</h2>
+            <ul className="mt-2.5 space-y-2.5" role="radiogroup" aria-label="Route options">
+              {OPTIONS.map((o) => {
+                const on = sel === o.id;
+                return (
+                  <li key={o.id}>
+                    <button
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setSel(o.id as 'inland' | 'coast')}
+                      className={`w-full rounded-[14px] bg-white p-4 text-left transition ${
+                        on ? 'shadow-[0_0_0_2px_#6B46F5,0_10px_24px_-14px_rgba(107,70,245,.55)]' : 'shadow-[0_0_0_1px_rgba(23,20,43,.07)] hover:shadow-[0_0_0_1px_rgba(23,20,43,.16)]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="flex items-center gap-2 text-[14.5px] font-semibold">
+                            <i className="h-[3px] w-4 rounded" style={{ background: o.tone === 'amber' ? '#F0A23B' : '#2EC4C6' }} />
+                            {o.name}
+                          </p>
+                          <p className="mt-0.5 text-[12.5px] text-ink-400">{o.roads}</p>
+                        </div>
+                        {o.best && <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[12px] font-semibold text-violet">39 min faster</span>}
+                      </div>
+                      <dl className="mt-3 grid grid-cols-3 gap-2">
+                        {[
+                          ['Drive', o.time],
+                          ['Distance', `${o.km} km`],
+                          ['Diesel', `${o.fuel.toLocaleString('en-US')} MAD`],
+                        ].map(([k, v]) => (
+                          <div key={k}>
+                            <dt className="text-[12px] text-ink-400">{k}</dt>
+                            <dd className="oc-num font-tight text-[16px] font-semibold tracking-[-0.01em]">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <p className="mt-2.5 text-[12.5px] leading-snug text-ink-600">{o.note}</p>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
       </div>
     </AppLayout>
   );
-} 
+}

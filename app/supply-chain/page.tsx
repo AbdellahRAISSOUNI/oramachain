@@ -1,348 +1,137 @@
 'use client';
 
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
 import AppLayout from '../../components/layout/AppLayout';
+import { Avatar } from '../../components/layout/Sidebar';
+import CorridorMap, { LANES } from '../../components/brand/CorridorMap';
 
-// Dynamically import the SupplyChainMap component with no SSR
-const SupplyChainMap = dynamic(
-  () => import('../../components/map/SupplyChainMap'),
-  { ssr: false }
-);
+const DEPOTS = [
+  { n: 'Tanger Med', x: 1245.8, y: 555.8, kind: 'Port terminal', cap: 1200, used: 744, inbound: 'Ship from Algeciras, 16:30', days: [62, 58, 66, 61, 64, 70, 62] },
+  { n: 'Tangier', x: 1091.7, y: 631.3, kind: 'Depot', cap: 640, used: 410, inbound: '2 trucks, 14:20', days: [70, 66, 61, 64, 60, 62, 64] },
+  { n: 'Tétouan', x: 1314.7, y: 751.4, kind: 'Depot', cap: 520, used: 374, inbound: 'MED-31, 14:45', days: [58, 63, 67, 70, 69, 71, 72] },
+  { n: 'Chefchaouen', x: 1365.7, y: 1009.4, kind: 'Depot', cap: 300, used: 273, inbound: '60 pallets, tomorrow 07:00', days: [71, 74, 79, 83, 86, 88, 91] },
+  { n: 'Al Hoceima', x: 2057.0, y: 961.6, kind: 'Depot', cap: 420, used: 202, inbound: 'TTN-23, 17:47', days: [55, 52, 49, 51, 47, 46, 48] },
+  { n: 'Larache', x: 907.8, y: 995.6, kind: 'Depot', cap: 260, used: 151, inbound: 'LAR-12, 15:30', days: [52, 55, 57, 60, 58, 56, 58] },
+];
 
-export default function SupplyChainPage() {
-  const [activeTab, setActiveTab] = useState('map');
-  const [timeRange, setTimeRange] = useState('7d');
-  
-  // Sample KPI data
-  const kpiData = [
-    { 
-      id: 'fulfillment', 
-      label: 'Order Fulfillment Rate', 
-      value: '94.7%', 
-      change: '+2.3%', 
-      positive: true,
-      color: 'bg-[#32C8CD]' 
-    },
-    { 
-      id: 'leadtime', 
-      label: 'Average Lead Time', 
-      value: '3.2 days', 
-      change: '-0.5 days', 
-      positive: true,
-      color: 'bg-[#683cec]' 
-    },
-    { 
-      id: 'inventory', 
-      label: 'Inventory Turnover', 
-      value: '12.5x', 
-      change: '+1.2x', 
-      positive: true,
-      color: 'bg-green-500' 
-    },
-    { 
-      id: 'utilization', 
-      label: 'Network Utilization', 
-      value: '78.3%', 
-      change: '+4.6%', 
-      positive: true,
-      color: 'bg-blue-500' 
-    },
-  ];
-  
-  // Sample bottleneck data
-  const bottlenecks = [
-    {
-      id: 'bn-1',
-      location: 'Denver Warehouse',
-      issue: 'Capacity constraint',
-      impact: 'Causing 2-day shipping delays',
-      severity: 'high'
-    },
-    {
-      id: 'bn-2',
-      location: 'Seattle to Chicago route',
-      issue: 'Weather disruption',
-      impact: 'Reducing throughput by 15%',
-      severity: 'medium'
-    },
-    {
-      id: 'bn-3',
-      location: 'Atlanta Distribution',
-      issue: 'Staffing shortage',
-      impact: 'Processing backlog of 420 orders',
-      severity: 'low'
-    }
-  ];
-  
-  // Sample inventory alerts
-  const inventoryAlerts = [
-    {
-      id: 'inv-1',
-      product: 'Electronics Component XC-55',
-      location: 'Chicago Assembly Plant',
-      status: 'Low stock (2 days remaining)',
-      action: 'Emergency order placed'
-    },
-    {
-      id: 'inv-2',
-      product: 'Packaging Materials B-12',
-      location: 'Dallas Distribution Center',
-      status: 'Overstocked (125% capacity)',
-      action: 'Redistribution scheduled'
-    }
-  ];
-  
+const pct = (d: (typeof DEPOTS)[number]) => Math.round((d.used / d.cap) * 100);
+
+function Ring({ x, y, v, on }: { x: number; y: number; v: number; on: boolean }) {
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  const hot = v > 85;
+  return (
+    <g>
+      <circle cx={x} cy={y} r={r + 9} fill="#FBFBFD" opacity={0.92} />
+      <circle cx={x} cy={y} r={r} fill="none" stroke="rgba(23,20,43,.1)" strokeWidth={6} />
+      <circle
+        cx={x}
+        cy={y}
+        r={r}
+        fill="none"
+        stroke={hot ? '#F0A23B' : '#6B46F5'}
+        strokeWidth={6}
+        strokeLinecap="round"
+        strokeDasharray={`${(v / 100) * c} ${c}`}
+        transform={`rotate(-90 ${x} ${y})`}
+      />
+      {on && <circle cx={x} cy={y} r={r + 13} fill="none" stroke="#17142B" strokeWidth={2} />}
+      <text x={x} y={y + 5.5} textAnchor="middle" fontSize={15} fontWeight={700} fill="#17142B" fontFamily="var(--font-inter), system-ui, sans-serif">
+        {v}
+      </text>
+    </g>
+  );
+}
+
+const WEEK = ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'];
+
+export default function Network() {
+  const [sel, setSel] = useState('Chefchaouen');
+  const d = DEPOTS.find((x) => x.n === sel)!;
+  const v = pct(d);
+  const hot = v > 85;
+
   return (
     <AppLayout>
-      <div>
-        <div className="mb-6 flex justify-between items-end">
-          <div>
-            <h1 className="text-2xl font-display text-[#111827]">
-              Northern Morocco Supply Chain
-            </h1>
-            <p className="text-[#556068]">Interactive visualization and analytics of the Tanger-Tetouan-Al Hoceima logistics network</p>
+      <header className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="order-last ml-auto md:hidden"><Avatar size={34} /></span>
+          <h1 className="font-tight text-[28px] font-semibold tracking-[-0.03em] md:text-[22px]">Depots</h1>
+          <span className="hidden text-[13px] text-ink-400 md:inline">6 sites, 2,154 of 3,340 pallet places in use</span>
+        </div>
+      </header>
+
+      <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <section className="relative -mx-4 overflow-hidden bg-[#E9EDF4] md:mx-0 md:min-h-[560px] md:rounded-[16px] md:shadow-[0_0_0_1px_rgba(23,20,43,.08)]">
+          <div className="h-[300px] md:absolute md:inset-0 md:h-auto">
+            <CorridorMap variant="day" lanes={LANES.map((l) => ({ ...l, tone: 'violet' as const }))} live={false} viewBox="850 450 820 760" k={1.25} towns={false} dots={false} labels className="h-full w-full">
+              {DEPOTS.map((x) => (
+                <g key={x.n} onClick={() => setSel(x.n)} className="cursor-pointer" role="button" aria-label={`${x.n}, ${pct(x)}% full`}>
+                  <Ring x={x.x} y={x.y} v={pct(x)} on={x.n === sel} />
+                </g>
+              ))}
+            </CorridorMap>
           </div>
-          
-          <div className="flex items-center space-x-3">
-            <select 
-              className="bg-white border border-gray-200 rounded-lg py-2 px-3 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#683cec] focus:border-transparent"
-              value={timeRange}
-              onChange={(e) => setTimeRange(e.target.value)}
-            >
-              <option value="24h">Last 24 hours</option>
-              <option value="7d">Last 7 days</option>
-              <option value="30d">Last 30 days</option>
-              <option value="90d">Last 90 days</option>
-            </select>
-            <button className="bg-white border border-gray-200 text-[#111827] rounded-lg py-2 px-3 flex items-center text-sm hover:bg-gray-50">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              Export Report
-            </button>
-            <button className="bg-[#683cec] text-white rounded-lg py-2 px-4 flex items-center text-sm hover:bg-[#5429e0]">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-              Run Simulation
-            </button>
-          </div>
-        </div>
-        
-        {/* KPI cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {kpiData.map((kpi) => (
-            <div 
-              key={kpi.id}
-              className="bg-white rounded-xl p-6 shadow-sm border border-gray-100"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-medium text-[#556068]">{kpi.label}</h3>
-                <div className={`p-2 rounded-lg ${kpi.color} bg-opacity-10`}>
-                  <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 ${kpi.color.replace('bg-', 'text-')}`} viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clipRule="evenodd" />
-                  </svg>
-                </div>
-              </div>
-              <div className="text-3xl font-bold text-[#291859]">{kpi.value}</div>
-              <div className="mt-2 flex items-center text-sm">
-                <span className={`${kpi.positive ? 'text-green-500' : 'text-red-500'} flex items-center`}>
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
-                    {kpi.positive ? (
-                      <path fillRule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clipRule="evenodd" />
-                    ) : (
-                      <path fillRule="evenodd" d="M12 13a1 1 0 100 2h5a1 1 0 001-1v-5a1 1 0 10-2 0v2.586l-4.293-4.293a1 1 0 00-1.414 0L8 9.586 3.707 5.293a1 1 0 00-1.414 1.414l5 5a1 1 0 001.414 0L11 9.414l4.586 4.586H12z" clipRule="evenodd" />
-                    )}
-                  </svg>
-                  <span>{kpi.change}</span>
-                </span>
-                <span className="text-[#556068] ml-2">from previous period</span>
+          <p className="absolute bottom-3 left-4 rounded-full bg-white/90 px-3 py-1 text-[12.5px] text-ink-600 shadow-[0_0_0_1px_rgba(23,20,43,.06)]">
+            Rings show how full each site is, in percent
+          </p>
+        </section>
+
+        <div className="space-y-5">
+          <article className="rounded-[16px] bg-white p-5 shadow-[0_0_0_1px_rgba(23,20,43,.07)]">
+            <p className="text-[12.5px] text-ink-400">{d.kind}</p>
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-tight text-[24px] font-semibold tracking-[-0.025em]">{d.n}</h2>
+              <p className={`oc-num font-tight text-[24px] font-semibold ${hot ? 'text-amber' : ''}`}>{v}%</p>
+            </div>
+            <p className="oc-num text-[13px] text-ink-600">{d.used} of {d.cap} pallet places</p>
+
+            <div className="mt-4">
+              <p className="text-[12.5px] text-ink-400">Last 7 days</p>
+              <div className="mt-2 flex h-[84px] items-end gap-1.5">
+                {d.days.map((h, i) => (
+                  <div key={i} className="flex flex-1 flex-col items-center gap-1">
+                    <div className={`w-full rounded-[4px] ${h > 85 ? 'bg-amber-400' : i === 6 ? 'bg-violet' : 'bg-violet/25'}`} style={{ height: `${(h / 100) * 64}px` }} />
+                    <span className="text-[11.5px] text-ink-400">{WEEK[i]}</span>
+                  </div>
+                ))}
               </div>
             </div>
-          ))}
-        </div>
-        
-        {/* Tabs */}
-        <div className="flex border-b border-gray-200 mb-6 overflow-x-auto">
-          <button
-            className={`py-3 px-6 font-medium text-sm border-b-2 whitespace-nowrap ${
-              activeTab === 'map' 
-                ? 'border-[#683cec] text-[#683cec]' 
-                : 'border-transparent text-[#556068] hover:text-[#111827]'
-            }`}
-            onClick={() => setActiveTab('map')}
-          >
-            Network Map
-          </button>
-          <button
-            className={`py-3 px-6 font-medium text-sm border-b-2 whitespace-nowrap ${
-              activeTab === 'bottlenecks' 
-                ? 'border-[#683cec] text-[#683cec]' 
-                : 'border-transparent text-[#556068] hover:text-[#111827]'
-            }`}
-            onClick={() => setActiveTab('bottlenecks')}
-          >
-            Bottlenecks
-          </button>
-          <button
-            className={`py-3 px-6 font-medium text-sm border-b-2 whitespace-nowrap ${
-              activeTab === 'inventory' 
-                ? 'border-[#683cec] text-[#683cec]' 
-                : 'border-transparent text-[#556068] hover:text-[#111827]'
-            }`}
-            onClick={() => setActiveTab('inventory')}
-          >
-            Inventory Alerts
-          </button>
-          <button
-            className={`py-3 px-6 font-medium text-sm border-b-2 whitespace-nowrap ${
-              activeTab === 'optimization' 
-                ? 'border-[#683cec] text-[#683cec]' 
-                : 'border-transparent text-[#556068] hover:text-[#111827]'
-            }`}
-            onClick={() => setActiveTab('optimization')}
-          >
-            Route Optimization
-          </button>
-        </div>
-        
-        {/* Tab content */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-          {/* Network Map */}
-          {activeTab === 'map' && (
-            <SupplyChainMap height="650px" />
-          )}
-          
-          {/* Bottlenecks */}
-          {activeTab === 'bottlenecks' && (
-            <div className="p-6 overflow-x-auto">
-              <h2 className="text-lg font-medium text-[#111827] mb-4">Current Supply Chain Bottlenecks</h2>
-              
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead>
-                    <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Location</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Issue</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Impact</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Severity</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-100">
-                    {bottlenecks.map((bottleneck) => (
-                      <tr key={bottleneck.id}>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-[#111827]">{bottleneck.location}</td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm text-[#556068]">{bottleneck.issue}</td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm text-[#556068]">{bottleneck.impact}</td>
-                        <td className="px-4 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 text-xs rounded-full ${
-                            bottleneck.severity === 'high' ? 'bg-red-100 text-red-800' :
-                            bottleneck.severity === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                            'bg-green-100 text-green-800'
-                          }`}>
-                            {bottleneck.severity.charAt(0).toUpperCase() + bottleneck.severity.slice(1)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm text-[#556068]">
-                          <button className="text-[#683cec] hover:text-[#5429e0] font-medium">
-                            View Solutions
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+
+            <dl className="mt-4 space-y-2 border-t border-ink/[0.07] pt-4 text-[13px]">
+              <div className="flex gap-3"><dt className="w-16 shrink-0 text-ink-400">Inbound</dt><dd className="font-medium">{d.inbound}</dd></div>
+            </dl>
+
+            {hot && (
+              <div className="mt-4 rounded-[12px] bg-amber-50 p-3.5">
+                <p className="text-[13.5px] font-semibold">Full by tomorrow morning</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-ink-600">Move 40 pallets to Tétouan tonight, which has room for 146.</p>
+                <button className="mt-2.5 h-8 rounded-[8px] bg-ink px-3 text-[13px] font-semibold text-white hover:bg-ink-600">Plan the transfer</button>
               </div>
-            </div>
-          )}
-          
-          {/* Inventory Alerts */}
-          {activeTab === 'inventory' && (
-            <div className="p-6 overflow-x-auto">
-              <h2 className="text-lg font-medium text-[#111827] mb-4">Inventory Alerts</h2>
-              
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead>
-                    <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Product</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Location</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Status</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Action Taken</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-100">
-                    {inventoryAlerts.map((alert) => (
-                      <tr key={alert.id}>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-[#111827]">{alert.product}</td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm text-[#556068]">{alert.location}</td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm text-red-600">{alert.status}</td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm text-[#556068]">{alert.action}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-          
-          {/* Route Optimization */}
-          {activeTab === 'optimization' && (
-            <div className="p-6">
-              <h2 className="text-lg font-medium text-[#111827] mb-4">AI Route Optimization</h2>
-              
-              <div className="bg-[#F8F9FB] rounded-lg p-6 mb-6">
-                <p className="text-sm text-[#556068] mb-4">
-                  AI analysis has identified 3 route optimizations that could reduce costs by 18.3% and improve delivery times by 24.6%.
-                </p>
-                <button className="bg-[#683cec] text-white rounded-lg py-2 px-4 text-sm font-medium hover:bg-[#5429e0]">
-                  Apply Optimizations
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
-                  <h3 className="font-medium text-[#111827] mb-2">Dallas to Miami Route Modification</h3>
-                  <div className="flex justify-between text-sm mb-2">
-                    <span className="text-[#556068]">Current: 1,320 miles (26 hours)</span>
-                    <span className="text-green-600">Optimized: 1,185 miles (22 hours)</span>
-                  </div>
-                  <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden mb-2">
-                    <div className="h-full bg-green-500 rounded-full" style={{ width: '16%' }}></div>
-                  </div>
-                  <div className="text-xs text-[#556068]">Projected savings: 16% fuel cost reduction</div>
-                </div>
-                
-                <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
-                  <h3 className="font-medium text-[#111827] mb-2">Chicago Warehouse to NYC Direct Route</h3>
-                  <div className="flex justify-between text-sm mb-2">
-                    <span className="text-[#556068]">Current: Multiple hops, 3-day delivery</span>
-                    <span className="text-green-600">Optimized: Direct route, 1-day delivery</span>
-                  </div>
-                  <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden mb-2">
-                    <div className="h-full bg-green-500 rounded-full" style={{ width: '67%' }}></div>
-                  </div>
-                  <div className="text-xs text-[#556068]">Projected savings: 67% time reduction</div>
-                </div>
-                
-                <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
-                  <h3 className="font-medium text-[#111827] mb-2">Denver to LA Load Consolidation</h3>
-                  <div className="flex justify-between text-sm mb-2">
-                    <span className="text-[#556068]">Current: 3 half-filled trucks weekly</span>
-                    <span className="text-green-600">Optimized: 2 full trucks weekly</span>
-                  </div>
-                  <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden mb-2">
-                    <div className="h-full bg-green-500 rounded-full" style={{ width: '33%' }}></div>
-                  </div>
-                  <div className="text-xs text-[#556068]">Projected savings: 33% cost reduction</div>
-                </div>
-              </div>
-            </div>
-          )}
+            )}
+          </article>
+
+          <section>
+            <h2 className="px-1 text-[13px] font-semibold text-ink-600">All sites</h2>
+            <ul className="mt-1.5 divide-y divide-ink/[0.06] overflow-hidden rounded-[14px] bg-white shadow-[0_0_0_1px_rgba(23,20,43,.07)]">
+              {[...DEPOTS].sort((a, b) => pct(b) - pct(a)).map((x) => {
+                const p = pct(x);
+                return (
+                  <li key={x.n}>
+                    <button onClick={() => setSel(x.n)} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left ${x.n === sel ? 'bg-violet-50' : 'hover:bg-page'}`}>
+                      <span className="w-[100px] truncate text-[13.5px] font-medium">{x.n}</span>
+                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/[0.07]">
+                        <span className={`block h-full rounded-full ${p > 85 ? 'bg-amber-400' : 'bg-violet'}`} style={{ width: `${p}%` }} />
+                      </span>
+                      <span className={`oc-num w-9 text-right text-[13px] ${p > 85 ? 'font-semibold text-amber' : 'text-ink-600'}`}>{p}%</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
       </div>
     </AppLayout>
   );
-} 
+}

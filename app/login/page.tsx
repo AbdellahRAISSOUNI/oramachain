@@ -1,198 +1,88 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import Mark from '../../components/brand/Mark';
+import CorridorMap, { LANES } from '../../components/brand/CorridorMap';
 
-export default function Login() {
+const TRUCKS = [
+  { id: 'a', lane: 'med-tng', dur: 16 },
+  { id: 'b', lane: 'med-tet', dur: 14, begin: -5 },
+  { id: 'c', lane: 'tet-alh', dur: 30, begin: -11 },
+  { id: 'd', lane: 'chf-alh', dur: 26, begin: -3 },
+  { id: 'e', lane: 'tng-lar', dur: 18, begin: -9 },
+];
+
+export default function SignIn() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [isMounted, setIsMounted] = useState(false);
-  
-  // Mark component as mounted after initial render
-  useEffect(() => {
-    setIsMounted(true);
-    return () => setIsMounted(false);
-  }, []);
-  
-  const handleSubmit = (e: React.FormEvent) => {
+
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Reset any previous errors
-    setError('');
-    setIsLoading(true);
-    
-    // Validate input
     if (!email || !password) {
-      setError('Please enter both email and password');
-      setIsLoading(false);
+      setError('Enter your work email and password to sign in.');
       return;
     }
-    
-    // Simulate authentication
-    try {
-      setTimeout(() => {
-        // Only navigate if component is still mounted
-        if (isMounted) {
-          setIsLoading(false);
-          // Redirect to dashboard using Next.js router
-          router.push('/dashboard');
-        }
-      }, 1500);
-    } catch (err) {
-      setIsLoading(false);
-      setError('An error occurred during login. Please try again.');
-      console.error('Login error:', err);
-    }
+    setError('');
+    setBusy(true);
+    setTimeout(() => router.push('/dashboard'), 700);
   };
-  
-  const handleNavigation = (e: React.MouseEvent, path: string) => {
-    e.preventDefault();
-    if (isMounted) {
-      router.push(path);
-    }
-  };
-  
+
+  const field =
+    'mt-1.5 block h-11 w-full rounded-[10px] bg-white px-3.5 text-[15px] text-ink shadow-[0_0_0_1px_rgba(23,20,43,.12)] outline-none transition placeholder:text-ink-300 focus:shadow-[0_0_0_2px_#6B46F5]';
+
   return (
-    <div className="min-h-screen bg-[#F8F9FB] flex flex-col justify-center">
-      <div className="max-w-md w-full mx-auto px-4 sm:px-6">
-        <div className="text-center mb-8">
-          <Image 
-            src="/logo/logo-icon-dark-transparent.png" 
-            alt="OramaChain Logo" 
-            width={150} 
-            height={40} 
-            className="h-10 w-auto mx-auto mb-2" 
-          />
-          <h2 className="text-2xl font-display text-[#111827] tracking-tight">
-            Sign in to OramaChain
-          </h2>
-          <p className="text-sm text-[#556068] mt-1">
-            AI-Native Logistics Platform
-          </p>
-        </div>
-        
-        <div 
-          className="bg-white py-8 px-6 shadow-sm rounded-xl border border-gray-100"
-          style={{
-            opacity: 0,
-            transform: 'translateY(20px)',
-            animation: 'fadeIn 0.5s forwards',
-          }}
-        >
-          <style jsx>{`
-            @keyframes fadeIn {
-              to {
-                opacity: 1;
-                transform: translateY(0);
-              }
-            }
-          `}</style>
-          
-          {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-100 text-red-600 rounded-lg text-sm">
-              {error}
-            </div>
-          )}
-          
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-[#111827] mb-1">
-                Email address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="appearance-none block w-full px-3 py-2 border border-gray-200 rounded-lg shadow-sm focus:outline-none focus:ring-[#683cec] focus:border-[#683cec] sm:text-sm"
-                placeholder="john.doe@company.com"
-              />
-            </div>
+    <div className="grid min-h-screen bg-page lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <main className="flex flex-col px-6 py-8 md:px-12">
+        <Link href="/" className="flex items-center gap-2.5 self-start">
+          <Mark size={30} />
+          <span className="font-tight text-[19px] font-semibold tracking-[-0.03em] text-ink">OramaChain</span>
+        </Link>
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-[#111827] mb-1">
+        <div className="mx-auto my-auto w-full max-w-[360px] py-12">
+          <h1 className="font-tight text-[32px] font-semibold leading-tight tracking-[-0.035em] text-ink">Sign in</h1>
+          <p className="mt-1.5 text-[15px] text-ink-600">Pick up where your team left off.</p>
+
+          <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
+            <label className="block">
+              <span className="text-[13.5px] font-medium text-ink">Work email</span>
+              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.ma" className={field} />
+            </label>
+            <label className="block">
+              <span className="flex items-baseline justify-between text-[13.5px] font-medium text-ink">
                 Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="appearance-none block w-full px-3 py-2 border border-gray-200 rounded-lg shadow-sm focus:outline-none focus:ring-[#683cec] focus:border-[#683cec] sm:text-sm"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me"
-                  name="remember-me"
-                  type="checkbox"
-                  className="h-4 w-4 text-[#683cec] focus:ring-[#683cec] border-gray-300 rounded"
-                />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-[#556068]">
-                  Remember me
-                </label>
-              </div>
-
-              <div className="text-sm">
-                <a 
-                  href="#" 
-                  className="font-medium text-[#683cec] hover:text-[#5429e0]" 
-                  onClick={(e) => handleNavigation(e, '/forgot-password')}
-                >
-                  Forgot your password?
-                </a>
-              </div>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-[#683cec] hover:bg-[#5429e0] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#683cec] disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? (
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                ) : null}
-                {isLoading ? 'Signing in...' : 'Sign in'}
-              </button>
-            </div>
-          </form>
-        </div>
-        
-        <div className="mt-6 text-center">
-          <p className="text-sm text-[#556068]">
-            Don't have an account?{' '}
-            <a 
-              href="#" 
-              className="font-medium text-[#683cec] hover:text-[#5429e0]" 
-              onClick={(e) => handleNavigation(e, '/signup')}
+                <a href="#" className="text-[13px] font-medium text-violet hover:underline">Forgot it?</a>
+              </span>
+              <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+            </label>
+            {error && <p role="alert" className="text-[13.5px] text-amber">{error}</p>}
+            <button
+              type="submit"
+              disabled={busy}
+              className="h-11 w-full rounded-[10px] bg-ink text-[15px] font-semibold text-white transition hover:bg-ink-600 disabled:opacity-70"
             >
-              Request access
-            </a>
+              {busy ? 'Signing in' : 'Sign in'}
+            </button>
+          </form>
+
+          <p className="mt-8 text-[14px] text-ink-600">
+            New to OramaChain? <Link href="/contact" className="font-medium text-violet hover:underline">Book a demo</Link>
           </p>
         </div>
-      </div>
-      
-      <div className="mt-12 text-center text-xs text-[#556068]">
-        <p>© 2024 OramaChain. All rights reserved.</p>
-      </div>
+      </main>
+
+      <aside className="relative hidden overflow-hidden bg-[#110D27] lg:block">
+        <CorridorMap variant="night" lanes={LANES} trucks={TRUCKS} viewBox="860 380 1300 1000" k={1.3} towns={false} className="absolute inset-0 h-full w-full" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-[linear-gradient(0deg,#110D27,rgba(17,13,39,0))]" />
+        <figure className="absolute bottom-10 left-10 right-10 text-white">
+          <p className="oc-num font-tight text-[44px] font-semibold leading-none tracking-[-0.035em]">24 of 42</p>
+          <figcaption className="mt-2 text-[15px] text-white/65">trucks on the road right now, between Tanger Med and Al Hoceima</figcaption>
+        </figure>
+      </aside>
     </div>
   );
-} 
+}

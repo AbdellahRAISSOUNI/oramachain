@@ -1,103 +1,55 @@
-'use client';
-
-import { motion } from 'framer-motion';
 import Header from '../../components/Header';
-import Footer from '../../components/Footer';
-import SmoothScroller from '../../components/SmoothScroller';
-import ScrollAnimations from '../../components/ScrollAnimations';
-import CustomCursor from '../../components/CustomCursor';
+import Closing from '../../components/home/Closing';
+import CorridorMap, { LANES } from '../../components/brand/CorridorMap';
+
+const BELIEFS = [
+  {
+    t: 'One corridor, known well',
+    b: 'We started with the road from Tanger Med to Al Hoceima: its climbs over the Rif, its coast road, its checkpoints. Knowing one region in detail beats a map of the whole world drawn thin.',
+  },
+  {
+    t: 'Dispatchers decide',
+    b: 'OramaChain works out the options and the times. The person who knows the driver and the client makes the call, with one tap.',
+  },
+  {
+    t: 'Quiet until it matters',
+    b: 'Forty-two trucks on time need nobody. The screen stays calm and only lights up for the one that will miss its slot.',
+  },
+];
 
 export default function About() {
   return (
     <>
-      <CustomCursor />
-      <SmoothScroller>
-        <Header />
-        
-        {/* About Hero Section */}
-        <section 
-          data-scroll-section 
-          className="min-h-screen relative flex items-center justify-center pt-24"
-        >
-          <div className="max-w-7xl mx-auto w-full py-24 px-6 md:px-16">
-            <div data-scroll-animation className="mb-12">
-              <h1 className="text-4xl md:text-5xl font-display font-bold mb-6">
-                About <span className="gradient-text">OramaChain</span>
-              </h1>
-              <div className="h-1 w-24 bg-accent2"></div>
-            </div>
-            
-            <div data-scroll-animation className="grid md:grid-cols-2 gap-12 items-center">
-              <div>
-                <p className="text-lg mb-6">
-                  OramaChain is a revolutionary blockchain platform combining cutting-edge AI with secure distributed ledger technology. Our mission is to make blockchain technology accessible, efficient, and valuable for businesses of all sizes.
-                </p>
-                <p className="text-lg mb-6">
-                  Founded in 2023, we've quickly established ourselves as innovators in the blockchain space with our premium, user-focused approach to decentralized solutions.
-                </p>
-                <p className="text-lg">
-                  Our team brings together experts in blockchain, AI, cybersecurity, and enterprise software to create a truly transformative platform.
-                </p>
-              </div>
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <div className="aspect-square rounded-lg bg-secondary flex items-center justify-center">
-                  <div className="text-6xl font-display font-bold gradient-text">OC</div>
-                </div>
-              </div>
-            </div>
+      <Header />
+      <main className="bg-page">
+        <section className="mx-auto max-w-[1120px] px-5 pb-16 pt-36 md:px-8 md:pb-24 md:pt-44">
+          <h1 className="max-w-[760px] font-tight text-[40px] font-semibold leading-[1.04] tracking-[-0.045em] text-ink md:text-[64px]">
+            Built in Tangier, for the trucks that leave its port every morning.
+          </h1>
+          <p className="mt-6 max-w-[560px] text-[17px] leading-relaxed text-ink-600 md:text-[19px]">
+            Most delays on the northern corridor are known an hour before they happen: a hold at Oued Laou, a queue at the port gate, a slow climb after Bab Taza. OramaChain puts that hour back in your dispatchers' hands.
+          </p>
+        </section>
+
+        <section className="px-5 md:px-8">
+          <div className="relative mx-auto h-[320px] max-w-[1120px] overflow-hidden rounded-[20px] bg-[#110D27] shadow-[0_30px_80px_-40px_rgba(17,13,39,.6)] md:h-[460px]">
+            <CorridorMap variant="night" lanes={LANES} viewBox="880 430 1260 700" k={1.2} className="h-full w-full" />
           </div>
         </section>
-        
-        {/* Company Vision Section */}
-        <section 
-          data-scroll-section 
-          className="min-h-screen flex items-center justify-center bg-secondary"
-        >
-          <div className="max-w-7xl mx-auto w-full py-24 px-6 md:px-16">
-            <div data-scroll-animation className="mb-12">
-              <h2 className="text-4xl md:text-5xl font-display font-bold mb-6">
-                Our <span className="gradient-text">Vision</span>
-              </h2>
-              <div className="h-1 w-24 bg-accent3"></div>
-            </div>
-            
-            <div className="grid md:grid-cols-3 gap-8">
-              {[
-                {
-                  title: "Innovation",
-                  description: "Pushing the boundaries of what's possible with blockchain technology through continuous innovation and research."
-                },
-                {
-                  title: "Accessibility",
-                  description: "Making advanced blockchain technology accessible to businesses of all sizes with intuitive interfaces and clear documentation."
-                },
-                {
-                  title: "Security",
-                  description: "Maintaining the highest standards of security and transparency in all our blockchain solutions and implementations."
-                }
-              ].map((item, index) => (
-                <div 
-                  key={index}
-                  data-scroll-animation
-                  className="bg-white p-8 rounded-xl shadow-sm"
-                >
-                  <div className="w-12 h-12 rounded-full bg-accent1/10 flex items-center justify-center mb-6">
-                    <span className="text-accent1 text-xl font-bold">{index + 1}</span>
-                  </div>
-                  <h3 className="text-xl font-bold mb-3">{item.title}</h3>
-                  <p className="text-text/70">
-                    {item.description}
-                  </p>
-                </div>
-              ))}
-            </div>
+
+        <section className="mx-auto max-w-[1120px] px-5 pb-28 pt-20 md:px-8 md:pb-36 md:pt-28">
+          <h2 className="font-tight text-[28px] font-semibold tracking-[-0.03em] text-ink md:text-[36px]">What we hold to</h2>
+          <div className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
+            {BELIEFS.map((x) => (
+              <div key={x.t} className="border-t border-ink/10 pt-5">
+                <h3 className="font-tight text-[20px] font-semibold leading-tight tracking-[-0.02em] text-ink">{x.t}</h3>
+                <p className="mt-2 text-[16px] leading-relaxed text-ink-600">{x.b}</p>
+              </div>
+            ))}
           </div>
         </section>
-        
-        <Footer />
-        
-        <ScrollAnimations />
-      </SmoothScroller>
+      </main>
+      <Closing />
     </>
   );
-} 
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import type React from 'react';
+import { useId } from 'react';
 import corridor from './corridor.json';
 
 /*
@@ -117,6 +118,7 @@ export default function CorridorMap({
   live = true,
   k = 1,
   towns = true,
+  dots = true,
   svgRef,
   children,
 }: {
@@ -130,17 +132,20 @@ export default function CorridorMap({
   live?: boolean;
   k?: number;
   towns?: boolean;
+  dots?: boolean;
   svgRef?: React.Ref<SVGSVGElement>;
   children?: React.ReactNode;
 }) {
   const P = PAL[variant];
-  const id = `cm-${variant}`;
+  const id = `cm-${variant}-${useId().replace(/:/g, '')}`;
+  const vb = (viewBox || frameBox()).split(/[\s,]+/).map(Number);
   return (
     <svg
       ref={svgRef}
       viewBox={viewBox || frameBox()}
       preserveAspectRatio="xMidYMid slice"
       className={className}
+      style={{ background: P.sea }}
       role="img"
       aria-label="Map of the Tanger to Al Hoceima logistics corridor in northern Morocco"
     >
@@ -148,17 +153,26 @@ export default function CorridorMap({
         <pattern id={`${id}-dots`} width="9" height="9" patternUnits="userSpaceOnUse">
           <circle cx="1.5" cy="1.5" r="1.1" fill={P.dots} />
         </pattern>
+        <clipPath id={`${id}-vb`}>
+          <rect x={vb[0] - vb[2] * 0.15} y={vb[1] - vb[3] * 0.15} width={vb[2] * 1.3} height={vb[3] * 1.3} />
+        </clipPath>
         <filter id={`${id}-glow`} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="5" />
         </filter>
       </defs>
-      <rect x="-2000" y="-2000" width="6000" height="6000" fill={P.sea} />
-      {C.land.map((d, i) => (
-        <path key={i} d={d} fill={P.land} stroke={P.land} strokeWidth={3} strokeLinejoin="round" />
-      ))}
-      {C.land.map((d, i) => (
-        <path key={`t${i}`} d={d} fill={`url(#${id}-dots)`} />
-      ))}
+      <g clipPath={`url(#${id}-vb)`}>
+        {C.land.map((d, i) => (
+          <path key={i} d={d} fill={P.land} stroke={P.land} strokeWidth={3} strokeLinejoin="round" />
+        ))}
+      </g>
+      {/* Dot texture, kept to the visible area so large crops stay cheap to paint */}
+      {dots && (
+      <g clipPath={`url(#${id}-vb)`}>
+        {C.land.map((d, i) => (
+          <path key={`t${i}`} d={d} fill={`url(#${id}-dots)`} />
+        ))}
+      </g>
+      )}
       {Object.entries(C.roads).map(([kind, ps]) =>
         ps.map((d, i) => (
           <path

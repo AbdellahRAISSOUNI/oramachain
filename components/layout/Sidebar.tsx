@@ -1,5 +1,6 @@
 'use client';
 
+import type React from 'react';
 import Link from 'next/link';
 import Mark from '../brand/Mark';
 import { usePathname } from 'next/navigation';
@@ -16,7 +17,7 @@ export function Icon({ name, className = 'h-[18px] w-[18px]' }: { name: IconName
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
   };
-  const d: Record<IconName, JSX.Element> = {
+  const d: Record<IconName, React.ReactElement> = {
     home: <path {...p} d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
     chart: <><path {...p} d="M4 20h16" /><path {...p} d="M7 16v-5M12 16V7M17 16v-8" /></>,
     network: <><circle {...p} cx="6" cy="6" r="2.2" /><circle {...p} cx="18" cy="9" r="2.2" /><circle {...p} cx="9" cy="18" r="2.2" /><path {...p} d="M8 7.2l7.9 1.2M7 8l1.5 7.8M16.6 10.8l-5.9 5.6" /></>,
@@ -47,9 +48,8 @@ export const NAV: { name: string; href: string; icon: IconName; count?: string; 
   { name: 'Corridor', href: '/dashboard', icon: 'map' },
   { name: 'Shipments', href: '/shipment-tracking', icon: 'box', count: '3', alert: true },
   { name: 'Routes', href: '/route-optimization', icon: 'route' },
-  { name: 'Supply chain', href: '/supply-chain', icon: 'network' },
+  { name: 'Depots', href: '/supply-chain', icon: 'network' },
   { name: 'Suppliers', href: '/suppliers', icon: 'supplier' },
-  { name: 'Supplier picks', href: '/supplier-recommendations', icon: 'spark' },
   { name: 'Reports', href: '#', icon: 'doc' },
 ];
 

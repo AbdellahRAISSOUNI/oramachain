@@ -1,287 +1,224 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
-import ShipmentTracker from '../../components/map/ShipmentTracker';
+import { Icon, Avatar } from '../../components/layout/Sidebar';
+import CorridorMap, { LANES } from '../../components/brand/CorridorMap';
 
-// Dynamically import the MoroccoMap component with no SSR
-const MoroccoMap = dynamic(
-  () => import('../../components/map/MoroccoMap'),
-  { ssr: false }
-);
+type Ship = {
+  id: string;
+  client: string;
+  goods: string;
+  from: string;
+  to: string;
+  lane: string;
+  truck: string;
+  at: number;
+  eta: string;
+  slot: string;
+  state: 'late' | 'road' | 'done';
+  late?: string;
+  view: string;
+  steps: { t: string; what: string; where: string; done: boolean; now?: boolean }[];
+  docs: string[];
+};
 
-export default function ShipmentTrackingPage() {
-  const [selectedShipmentId, setSelectedShipmentId] = useState<string | undefined>('TNG-1234');
-  const [isLoading, setIsLoading] = useState(true);
-  
-  useEffect(() => {
-    // Simulate loading data
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
-    
-    return () => {
-      clearTimeout(timer);
-    };
-  }, []);
-  
-  const handleSelectShipment = (id: string) => {
-    setSelectedShipmentId(id);
-  };
+const SHIPMENTS: Ship[] = [
+  {
+    id: 'SH-20418', client: 'Maroc Agrumes', goods: '18 pallets of citrus, 9.6 t', from: 'Tétouan', to: 'Al Hoceima',
+    lane: 'tet-alh', truck: 'TTN-23', at: 0.188, eta: '17:47', slot: '17:05', state: 'late', late: '42 min late', view: '1250 640 900 400',
+    steps: [
+      { t: '11:55', what: 'Loaded and sealed', where: 'Tétouan depot', done: true },
+      { t: '12:40', what: 'Left the depot', where: 'Tétouan', done: true },
+      { t: '13:23', what: 'Held for inspection', where: 'Oued Laou checkpoint', done: true, now: true },
+      { t: '17:47', what: 'Delivery, booked 17:05', where: 'Al Hoceima', done: false },
+    ],
+    docs: ['CMR waybill', 'Phytosanitary certificate', 'Delivery note'],
+  },
+  {
+    id: 'SH-20411', client: 'Tanger Auto Parts', goods: '2 containers of parts', from: 'Tanger Med', to: 'Tangier Free Zone',
+    lane: 'med-tng', truck: 'TNG-45', at: 0.64, eta: '14:20', slot: '14:30', state: 'road', view: '1040 470 300 220',
+    steps: [
+      { t: '12:10', what: 'Released by customs', where: 'Tanger Med, gate 3', done: true },
+      { t: '13:05', what: 'Left the port', where: 'Tanger Med', done: true },
+      { t: '13:52', what: 'On the port ring road', where: 'N16', done: true, now: true },
+      { t: '14:20', what: 'Delivery', where: 'Tangier Free Zone', done: false },
+    ],
+    docs: ['Customs release', 'CMR waybill'],
+  },
+  {
+    id: 'SH-20409', client: 'Tétouan depot', goods: '18 mixed pallets', from: 'Tanger Med', to: 'Tétouan',
+    lane: 'med-tet', truck: 'MED-31', at: 0.4, eta: '14:45', slot: '15:00', state: 'road', view: '1170 500 240 300',
+    steps: [
+      { t: '13:20', what: 'Loaded', where: 'Tanger Med, gate 1', done: true },
+      { t: '13:58', what: 'Left the port', where: 'Tanger Med', done: true },
+      { t: '14:31', what: 'Passing Fnideq', where: 'N16', done: false, now: true },
+      { t: '14:45', what: 'Delivery', where: 'Tétouan depot', done: false },
+    ],
+    docs: ['Transfer note'],
+  },
+  {
+    id: 'SH-20402', client: 'Atlas Tech', goods: '6 pallets of cable', from: 'Tangier', to: 'Larache',
+    lane: 'tng-lar', truck: 'LAR-12', at: 0.7, eta: '15:30', slot: '16:00', state: 'road', view: '860 580 330 470',
+    steps: [
+      { t: '12:45', what: 'Loaded', where: 'Tangier depot', done: true },
+      { t: '13:30', what: 'Left the depot', where: 'Tangier', done: true },
+      { t: '14:50', what: 'Passing Asilah', where: 'A1', done: true, now: true },
+      { t: '15:30', what: 'Delivery', where: 'Larache', done: false },
+    ],
+    docs: ['CMR waybill', 'Delivery note'],
+  },
+  {
+    id: 'SH-20396', client: 'Rif Ciment', goods: '24 t of cement', from: 'Chefchaouen', to: 'Al Hoceima',
+    lane: 'chf-alh', truck: 'CHF-08', at: 1, eta: '11:40', slot: '12:00', state: 'done', view: '1340 760 760 330',
+    steps: [
+      { t: '06:10', what: 'Loaded', where: 'Chefchaouen', done: true },
+      { t: '06:30', what: 'Left', where: 'Chefchaouen', done: true },
+      { t: '11:40', what: 'Delivered, signed by H. Ziani', where: 'Al Hoceima', done: true, now: true },
+    ],
+    docs: ['Signed delivery note', 'CMR waybill'],
+  },
+];
 
-  if (isLoading) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-white">
-        <div className="flex flex-col items-center">
-          <div className="w-16 h-16 mb-4 relative">
-            <div className="absolute inset-0 rounded-full border-t-4 border-[#683cec] animate-spin"></div>
-            <div className="absolute inset-2 rounded-full bg-gradient-to-r from-[#32C8CD] to-[#683cec] opacity-30"></div>
-          </div>
-          <p className="text-[#556068] font-medium">Loading shipment data...</p>
-        </div>
-      </div>
-    );
-  }
-  
+const GROUPS: { k: Ship['state']; t: string }[] = [
+  { k: 'late', t: 'Needs you' },
+  { k: 'road', t: 'On the road' },
+  { k: 'done', t: 'Delivered today' },
+];
+
+const tone = { late: 'bg-amber-400', road: 'bg-violet', done: 'bg-[#22B573]' };
+
+export default function Shipments() {
+  const [sel, setSel] = useState('SH-20418');
+  const s = SHIPMENTS.find((x) => x.id === sel)!;
+  const lane = LANES.find((l) => l.id === s.lane)!;
+  const late = s.state === 'late';
+
   return (
     <AppLayout>
-      <div>
-        <div className="mb-6">
-          <h1 className="text-2xl font-display text-[#111827]">
-            Real-time Shipment Tracking
-          </h1>
-          <p className="text-[#556068]">Track and manage your shipments across the Tanger-Tetouan-Al Hoceima region</p>
+      <header className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="order-last ml-auto md:hidden"><Avatar size={34} /></span>
+          <h1 className="font-tight text-[28px] font-semibold tracking-[-0.03em] md:text-[22px]">Shipments</h1>
+          <span className="hidden text-[13px] text-ink-400 md:inline">31 today, 4 on the road</span>
         </div>
-        
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          {/* Map visualization - takes 2/3 of the screen on large displays */}
-          <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-6 relative overflow-hidden">
-            <div className="mb-4 flex justify-between items-center">
-              <div>
-                <h2 className="text-xl font-display text-[#111827]">Live Tracking Map</h2>
-                <p className="text-[#556068] text-sm">Real-time visualization of shipment locations</p>
-              </div>
-              <div className="flex items-center space-x-3">
-                <select className="bg-white border border-gray-200 rounded-lg py-2 px-3 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#683cec] focus:border-transparent">
-                  <option>Satellite View</option>
-                  <option>Street View</option>
-                  <option>Terrain View</option>
-                </select>
-                <button className="bg-white border border-gray-200 text-[#111827] rounded-lg p-2 flex items-center text-sm hover:bg-gray-50">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5" />
-                  </svg>
+        <label className="flex h-9 items-center gap-2 rounded-[10px] bg-ink/[0.055] px-3 text-[13.5px] text-ink-400 md:w-[280px]">
+          <Icon name="search" className="h-4 w-4" />
+          <span>Shipment, client or truck</span>
+        </label>
+      </header>
+
+      <div className="mt-4 grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+        {/* List */}
+        <nav aria-label="Shipments" className="space-y-4">
+          {GROUPS.map((g) => (
+            <section key={g.k}>
+              <h2 className="px-1 text-[13px] font-semibold text-ink-600">{g.t}</h2>
+              <ul className="mt-1.5 divide-y divide-ink/[0.06] overflow-hidden rounded-[14px] bg-white shadow-[0_0_0_1px_rgba(23,20,43,.07)]">
+                {SHIPMENTS.filter((x) => x.state === g.k).map((x) => {
+                  const on = x.id === sel;
+                  return (
+                    <li key={x.id}>
+                      <button
+                        onClick={() => setSel(x.id)}
+                        aria-current={on ? 'true' : undefined}
+                        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition ${on ? 'bg-violet-50' : 'hover:bg-page'}`}
+                      >
+                        <i className={`h-2 w-2 shrink-0 rounded-full ${tone[x.state]}`} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] font-semibold">{x.client}</p>
+                          <p className="truncate text-[12.5px] text-ink-400">{x.from} to {x.to}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="oc-num text-[13.5px] font-medium">{x.eta}</p>
+                          <p className={`text-[12px] ${x.state === 'late' ? 'font-medium text-amber' : 'text-ink-400'}`}>
+                            {x.state === 'late' ? x.late : x.state === 'done' ? 'Delivered' : 'On time'}
+                          </p>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </nav>
+
+        {/* Detail */}
+        <article className="overflow-hidden rounded-[16px] bg-white shadow-[0_0_0_1px_rgba(23,20,43,.07)]">
+          <div className="flex flex-wrap items-start justify-between gap-3 px-5 pb-4 pt-5 md:px-6">
+            <div>
+              <p className="oc-num text-[12.5px] text-ink-400">{s.id}, truck {s.truck}</p>
+              <h2 className="mt-0.5 font-tight text-[24px] font-semibold tracking-[-0.025em]">{s.client}</h2>
+              <p className="text-[13.5px] text-ink-600">{s.goods}, {s.from} to {s.to}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[12.5px] text-ink-400">{s.state === 'done' ? 'Delivered' : 'Arrives'}</p>
+              <p className={`oc-num font-tight text-[26px] font-semibold leading-none tracking-[-0.02em] ${late ? 'text-amber' : ''}`}>{s.eta}</p>
+              <p className="mt-1 text-[12.5px] text-ink-400">Booked {s.slot}</p>
+            </div>
+          </div>
+
+          <div className="relative h-[230px] overflow-hidden bg-[#E9EDF4] [contain:paint] md:h-[300px]">
+            <CorridorMap
+              variant="day"
+              lanes={[lane]}
+              trucks={[{ id: s.truck, lane: lane.id, dur: 1, at: Math.min(s.at, 0.999) }]}
+              viewBox={s.view}
+              k={0.9}
+              towns={false}
+              dots={false}
+              className="h-full w-full"
+            />
+          </div>
+
+          <div className="grid gap-6 px-5 py-5 md:grid-cols-[minmax(0,1fr)_220px] md:px-6">
+            <section>
+              <h3 className="text-[14px] font-semibold">Journey</h3>
+              <ol className="mt-3">
+                {s.steps.map((st, i) => (
+                  <li key={st.what} className="relative flex gap-3 pb-4 last:pb-0">
+                    {i < s.steps.length - 1 && (
+                      <span className={`absolute left-[5px] top-[15px] h-[calc(100%-11px)] w-px ${st.done && s.steps[i + 1].done ? 'bg-ink/25' : 'border-l border-dashed border-ink/20'}`} />
+                    )}
+                    <span
+                      className={`relative mt-[4px] h-[11px] w-[11px] shrink-0 rounded-full ${
+                        st.now ? (late ? 'bg-amber-400 ring-4 ring-amber-400/20' : s.state === 'done' ? 'bg-[#22B573] ring-4 ring-[#22B573]/15' : 'bg-violet ring-4 ring-violet/15') : st.done ? 'bg-ink/30' : 'border-2 border-ink/25 bg-white'
+                      }`}
+                    />
+                    <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                      <div>
+                        <p className={`text-[13.5px] ${st.now ? 'font-semibold' : 'font-medium'}`}>{st.what}</p>
+                        <p className="text-[12.5px] text-ink-400">{st.where}</p>
+                      </div>
+                      <p className="oc-num shrink-0 text-[13px] text-ink-600">{st.t}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <section>
+              <h3 className="text-[14px] font-semibold">Papers</h3>
+              <ul className="mt-2.5 space-y-1.5">
+                {s.docs.map((d) => (
+                  <li key={d}>
+                    <a href="#" className="flex items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-[13.5px] hover:bg-page">
+                      <Icon name="doc" className="h-[17px] w-[17px] text-ink-400" />
+                      {d}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {late && (
+                <button className="mt-4 h-9 w-full rounded-[9px] bg-ink text-[13px] font-semibold text-white hover:bg-ink-600">
+                  Tell Maroc Agrumes
                 </button>
-              </div>
-            </div>
-            
-            {/* Interactive Map */}
-            <div className="h-[500px] rounded-lg border border-gray-200 relative overflow-hidden z-0">
-              <MoroccoMap height="500px" />
-              
-              {/* Overlay showing currently tracked shipment */}
-              <div className="absolute bottom-4 left-4 z-[1000] bg-white bg-opacity-90 rounded-lg p-3 shadow-sm max-w-sm">
-                <div className="flex items-center mb-2">
-                  <div className="w-2 h-2 rounded-full bg-blue-500 mr-2"></div>
-                  <span className="text-sm font-medium text-[#111827]">Tracking: {selectedShipmentId}</span>
-                </div>
-                <div className="text-xs text-[#556068]">
-                  Click on any vehicle on the map to view real-time status and details
-                </div>
-              </div>
-            </div>
+              )}
+            </section>
           </div>
-          
-          {/* Statistics Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-xl font-display text-[#111827] mb-4">Shipping Statistics</h2>
-            
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Active Shipments</span>
-                  <span className="text-sm font-medium text-[#111827]">24</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-500 rounded-full w-[75%]"></div>
-                </div>
-              </div>
-              
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">On-Time Deliveries</span>
-                  <span className="text-sm font-medium text-[#111827]">92%</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-green-500 rounded-full w-[92%]"></div>
-                </div>
-              </div>
-              
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Delayed Shipments</span>
-                  <span className="text-sm font-medium text-[#111827]">8%</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-orange-500 rounded-full w-[8%]"></div>
-                </div>
-              </div>
-              
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-sm text-[#556068]">Average Transit Time</span>
-                  <span className="text-sm font-medium text-[#111827]">12.4 hrs</span>
-                </div>
-                <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#683cec] rounded-full w-[62%]"></div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="mt-8 space-y-4">
-              <h3 className="font-medium text-[#111827] mb-2">Status Breakdown</h3>
-              
-              <div className="grid grid-cols-2 gap-3 text-center">
-                <div className="bg-blue-50 rounded-lg p-3">
-                  <div className="text-2xl font-bold text-blue-600">14</div>
-                  <div className="text-xs text-[#556068]">In Transit</div>
-                </div>
-                
-                <div className="bg-orange-50 rounded-lg p-3">
-                  <div className="text-2xl font-bold text-orange-600">3</div>
-                  <div className="text-xs text-[#556068]">Delayed</div>
-                </div>
-                
-                <div className="bg-green-50 rounded-lg p-3">
-                  <div className="text-2xl font-bold text-green-600">5</div>
-                  <div className="text-xs text-[#556068]">Delivered Today</div>
-                </div>
-                
-                <div className="bg-purple-50 rounded-lg p-3">
-                  <div className="text-2xl font-bold text-purple-600">2</div>
-                  <div className="text-xs text-[#556068]">Processing</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        {/* Shipment Tracker */}
-        <div className="mb-8">
-          <ShipmentTracker 
-            shipmentId={selectedShipmentId}
-            onSelectShipment={handleSelectShipment}
-            standalone={true}
-          />
-        </div>
-        
-        {/* Recent activity */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-display text-[#111827]">Recent Activity</h2>
-            <button className="text-[#683cec] hover:text-[#5429e0] text-sm font-medium">
-              View All
-            </button>
-          </div>
-          
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead>
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Timestamp</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Shipment ID</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Event</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Location</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#556068] uppercase tracking-wider">Status</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                <tr>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">09:45 AM</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-[#111827]">
-                    <button 
-                      onClick={() => handleSelectShipment('TNG-1234')}
-                      className="text-[#683cec] hover:underline"
-                    >
-                      TNG-1234
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Checkpoint Arrival</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">N2 Highway Checkpoint</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">In Transit</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">08:32 AM</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-[#111827]">
-                    <button 
-                      onClick={() => handleSelectShipment('TTN-9012')}
-                      className="text-[#683cec] hover:underline"
-                    >
-                      TTN-9012
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Checkpoint Arrival</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Midpoint Checkpoint</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">In Transit</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">08:15 AM</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-[#111827]">
-                    <button 
-                      onClick={() => handleSelectShipment('TNG-1234')}
-                      className="text-[#683cec] hover:underline"
-                    >
-                      TNG-1234
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Departure</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Tangier Med Port</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">In Transit</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">07:30 AM</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-[#111827]">
-                    <button 
-                      onClick={() => handleSelectShipment('AH-5678')}
-                      className="text-[#683cec] hover:underline"
-                    >
-                      AH-5678
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Departure</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Tangier Free Zone</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">In Transit</span>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">06:45 AM</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-[#111827]">
-                    <button 
-                      onClick={() => handleSelectShipment('TTN-9012')}
-                      className="text-[#683cec] hover:underline"
-                    >
-                      TTN-9012
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Departure</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-[#556068]">Larache Logistics Park</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">In Transit</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        </article>
       </div>
     </AppLayout>
   );
-} 
+}
