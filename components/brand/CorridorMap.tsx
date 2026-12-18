@@ -154,17 +154,15 @@ export default function CorridorMap({
           <circle cx="1.5" cy="1.5" r="1.1" fill={P.dots} />
         </pattern>
         <clipPath id={`${id}-vb`}>
-          <rect x={vb[0] - vb[2] * 0.15} y={vb[1] - vb[3] * 0.15} width={vb[2] * 1.3} height={vb[3] * 1.3} />
+          <rect x={vb[0] - vb[2] * 0.6} y={vb[1] - vb[3] * 0.6} width={vb[2] * 2.2} height={vb[3] * 2.2} />
         </clipPath>
         <filter id={`${id}-glow`} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="5" />
         </filter>
       </defs>
-      <g clipPath={`url(#${id}-vb)`}>
-        {C.land.map((d, i) => (
-          <path key={i} d={d} fill={P.land} stroke={P.land} strokeWidth={3} strokeLinejoin="round" />
-        ))}
-      </g>
+      {C.land.map((d, i) => (
+        <path key={i} d={d} fill={P.land} stroke={P.land} strokeWidth={3} strokeLinejoin="round" />
+      ))}
       {/* Dot texture, kept to the visible area so large crops stay cheap to paint */}
       {dots && (
       <g clipPath={`url(#${id}-vb)`}>
